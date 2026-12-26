@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_nspanel::{
-    tauri_panel, CollectionBehavior, ManagerExt, Panel, PanelLevel, StyleMask, WebviewWindowExt,
+    tauri_panel, CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt,
 };
 
 tauri_panel! {
@@ -12,7 +12,7 @@ tauri_panel! {
     })
 }
 
-pub fn configure_app(app: &tauri::App) -> tauri::Result<()> {
+pub fn configure_app(app: &mut tauri::App) -> tauri::Result<()> {
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     if let Some(window) = app.get_webview_window("main") {
         convert_main_window(&window)?;
