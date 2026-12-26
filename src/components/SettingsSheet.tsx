@@ -13,6 +13,8 @@ interface SettingsSheetProps {
   settings: AppSettings;
   pausedToday: boolean;
   autostartEnabled: boolean;
+  nextBreakLabel: string;
+  countdownPulse: boolean;
   exerciseManagerOpen: boolean;
   balance: MovementBalance;
   onExerciseManagerOpen: (open: boolean) => void;
@@ -116,17 +118,23 @@ function PillGroup<T extends string>({
   options,
   onChange,
   wrap = false,
+  compact = false,
 }: {
   label: string;
   value: T;
   options: Array<{ id: T; label: string }>;
   onChange: (value: T) => void;
   wrap?: boolean;
+  compact?: boolean;
 }) {
   return (
     <div className="setting-block">
       <div className="setting-label">{label}</div>
-      <div className={`pill-row ${wrap ? "is-wrap" : ""}`} role="group" aria-label={label}>
+      <div
+        className={`pill-row ${wrap ? "is-wrap" : ""} ${compact ? "is-interval" : ""}`}
+        role="group"
+        aria-label={label}
+      >
         {options.map((option) => (
           <button
             key={option.id}
@@ -180,6 +188,8 @@ export function SettingsSheet({
   settings,
   pausedToday,
   autostartEnabled,
+  nextBreakLabel,
+  countdownPulse,
   exerciseManagerOpen,
   balance,
   onExerciseManagerOpen,
@@ -207,6 +217,7 @@ export function SettingsSheet({
 
   return (
     <section className="settings-sheet" aria-label="Einstellungen">
+      <p className={`settings-next-break ${countdownPulse ? "is-pulsing" : ""}`}>{nextBreakLabel}</p>
       <div className="setting-block">
         <div className="setting-label">Modus</div>
         <div className="mode-cards" role="tablist" aria-label="Modus">
@@ -232,7 +243,9 @@ export function SettingsSheet({
           <PillGroup
             label="Intervall"
             value={String(settings.desk.intervalMinutes)}
+            compact
             options={[
+              { id: "0", label: "Aus" },
               { id: "30", label: "30 Min" },
               { id: "45", label: "45 Min" },
               { id: "60", label: "60 Min" },
@@ -240,7 +253,7 @@ export function SettingsSheet({
             onChange={(value) =>
               onChange({
                 ...settings,
-                desk: { ...settings.desk, intervalMinutes: Number(value) as 30 | 45 | 60 },
+                desk: { ...settings.desk, intervalMinutes: Number(value) as 0 | 30 | 45 | 60 },
               })
             }
           />

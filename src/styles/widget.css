@@ -234,6 +234,37 @@ html.is-tauri .hidden-shell {
   gap: 8px;
 }
 
+.settings-next-break {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--pill-fill);
+  color: var(--muted);
+  font-size: calc(12px * var(--widget-scale, 1));
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.settings-next-break.is-pulsing {
+  color: var(--text);
+  background: var(--pill-active);
+  animation: next-break-pulse 820ms ease;
+}
+
+@keyframes next-break-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  35% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
 .exercise-counter {
   font-size: calc(12px * var(--widget-scale, 1));
   letter-spacing: 0.01em;
@@ -834,6 +865,11 @@ html.is-tauri .hidden-shell {
   flex-wrap: wrap;
 }
 
+.pill-row.is-interval {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .pill-row button {
   flex: 1 1 0;
   min-width: 0;
@@ -846,6 +882,13 @@ html.is-tauri .hidden-shell {
   font-size: calc(12px * var(--widget-scale, 1));
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.pill-row.is-interval button {
+  flex: 1 1 calc(25% - 6px);
+  min-width: max-content;
+  padding-inline: 6px;
+  font-size: calc(11px * var(--widget-scale, 1));
 }
 
 .pill-row.is-wrap button {
@@ -1009,7 +1052,8 @@ html.is-tauri .hidden-shell {
   .controls-slot,
   .idle-mark,
   .balance-region-fill,
-  .balance-ring .ring-value {
+  .balance-ring .ring-value,
+  .settings-next-break.is-pulsing {
     transition: none;
     animation: none;
   }

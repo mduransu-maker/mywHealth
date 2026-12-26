@@ -5,6 +5,13 @@ export interface WindowPosition {
   y: number;
 }
 
+export interface SchedulerStatus {
+  intervalMs: number;
+  nextBreakAt: number | null;
+  pausedUntil: number | null;
+  sessionActive: boolean;
+}
+
 export interface PlatformAdapter {
   kind: "tauri" | "browser";
   hideWindow(): Promise<void>;
@@ -17,6 +24,8 @@ export interface PlatformAdapter {
   saveWindowPosition(position: WindowPosition): Promise<void>;
   restoreWindowPosition(): Promise<void>;
   armBreakScheduler(intervalMs: number): Promise<void>;
+  ensureBreakScheduler(intervalMs: number): Promise<void>;
+  getSchedulerStatus(): Promise<SchedulerStatus>;
   snoozeBreak(delayMs: number): Promise<void>;
   pauseBreaksToday(): Promise<void>;
   resumeBreaksToday(): Promise<void>;

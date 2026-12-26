@@ -9,7 +9,7 @@ import {
   WINDOW_POSITION_SAVE_DEBOUNCE_MS,
 } from "../app/windowPosition";
 import { STORAGE_KEYS, storageKey } from "./storage";
-import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
+import type { PlatformAdapter, SchedulerStatus, TrayAction, WindowPosition } from "./types";
 
 function isTrayAction(value: string): value is TrayAction {
   return (
@@ -37,7 +37,7 @@ export function createTauriPlatform(): PlatformAdapter {
   return {
     kind: "tauri",
     async hideWindow() {
-      await appWindow.hide();
+      await invoke("hide_overlay_window");
     },
     async showWindow() {
       await invoke("show_overlay_window");
@@ -80,6 +80,12 @@ export function createTauriPlatform(): PlatformAdapter {
     },
     async armBreakScheduler(intervalMs) {
       await invoke("scheduler_arm", { intervalMs });
+    },
+    async ensureBreakScheduler(intervalMs) {
+      await invoke("scheduler_ensure_armed", { intervalMs });
+    },
+    async getSchedulerStatus() {
+      return invoke<SchedulerStatus>("scheduler_status");
     },
     async snoozeBreak(delayMs) {
       await invoke("scheduler_snooze", { delayMs });

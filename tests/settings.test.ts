@@ -13,6 +13,12 @@ describe("settings", () => {
     expect(settings.desk.intervalMinutes).toBe(DEFAULT_SETTINGS.desk.intervalMinutes);
   });
 
+  it("keeps 45 minutes as the default and accepts Aus as interval 0", () => {
+    expect(DEFAULT_SETTINGS.desk.intervalMinutes).toBe(45);
+    expect(normalizeSettings({ desk: { intervalMinutes: 0 } }).desk.intervalMinutes).toBe(0);
+    expect(normalizeSettings({ desk: { intervalMinutes: 30 } }).desk.intervalMinutes).toBe(30);
+  });
+
   it("defaults training to no equipment and full-body focus", () => {
     expect(DEFAULT_SETTINGS.training.equipment).toBe("none");
     expect(DEFAULT_SETTINGS.training.focus).toBe("full_body");
