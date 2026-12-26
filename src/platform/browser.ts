@@ -1,7 +1,8 @@
 import {
   acknowledgeBreak,
-  armScheduler,
+  applyIntervalMinutes,
   createScheduler,
+  ensureSchedulerArmed,
   isBreakDue,
   isPausedToday,
   pauseBreaksToday,
@@ -12,7 +13,7 @@ import {
 } from "../engine/scheduler";
 import { readBrowserAutostart, writeBrowserAutostart } from "./autostart";
 import { STORAGE_KEYS, storageKey } from "./storage";
-import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
+import type { PlatformAdapter, SchedulerStatus, TrayAction, WindowPosition } from "./types";
 
 type Listener<T> = (value: T) => void;
 
@@ -94,8 +95,24 @@ export function createBrowserPlatform(): PlatformAdapter {
     },
     async armBreakScheduler(intervalMs) {
       const now = Date.now();
-      writeScheduler(armScheduler({ ...createScheduler(intervalMs), intervalMs }, now));
+      writeScheduler(applyIntervalMinutes(readScheduler(), intervalMs / 60_000, now));
       ensureTicker();
+    },
+    async ensureBreakScheduler(intervalMs) {
+      const now = Date.now();
+      writeScheduler(ensureSchedulerArmed(syncScheduler(readScheduler(), now), now, intervalMs));
+      ensureTicker();
+    },
+    async getSchedulerStatus(): Promise<SchedulerStatus> {
+      const now = Date.now();
+      const state = syncScheduler(readScheduler(), now);
+      writeScheduler(state);
+      return {
+        intervalMs: state.intervalMs,
+        nextBreakAt: state.nextBreakAt,
+        pausedUntil: state.pausedUntil,
+        sessionActive,
+      };
     },
     async snoozeBreak(delayMs) {
       writeScheduler(snoozeBreak(readScheduler(), Date.now(), delayMs));

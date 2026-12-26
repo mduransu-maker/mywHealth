@@ -36,6 +36,8 @@ interface DeskWidgetProps {
   settings: AppSettings;
   pausedToday: boolean;
   autostartEnabled: boolean;
+  nextBreakLabel: string;
+  countdownPulse: boolean;
   settingsOpen: boolean;
   balanceOpen: boolean;
   balance: MovementBalance;
@@ -64,6 +66,8 @@ export function DeskWidget({
   settings,
   pausedToday,
   autostartEnabled,
+  nextBreakLabel,
+  countdownPulse,
   settingsOpen,
   balanceOpen,
   balance,
@@ -250,6 +254,8 @@ export function DeskWidget({
           settings={settings}
           pausedToday={pausedToday}
           autostartEnabled={autostartEnabled}
+          nextBreakLabel={nextBreakLabel}
+          countdownPulse={countdownPulse}
           exerciseManagerOpen={exerciseManagerOpen}
           balance={balance}
           onExerciseManagerOpen={setExerciseManagerOpen}

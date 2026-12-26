@@ -41,6 +41,7 @@ import {
 } from "./engine/dailyProgress";
 import { enabledExercisesForSettings } from "./engine/exercisePrefs";
 import { generateModeRoutine } from "./engine/routineGenerator";
+import { formatNextBreakLabel } from "./engine/scheduler";
 import {
   createIdleSession,
   pauseSession,
@@ -53,6 +54,7 @@ import {
 import { useNow } from "./hooks/useNow";
 import { createPlatform, isTauriRuntime } from "./platform";
 import { bindTauriWindowPersistence } from "./platform/tauri";
+import type { SchedulerStatus } from "./platform/types";
 
 const COMPLETION_HIDE_MS = 2400;
 const SNOOZE_MS = 5 * 60 * 1000;
@@ -68,6 +70,13 @@ export default function App() {
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [dailyProgress, setDailyProgress] = useState<DailyProgress>(() => emptyDailyProgress());
   const [balanceOrigin, setBalanceOrigin] = useState<BalanceOrigin | null>(null);
+  const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus>({
+    intervalMs: DEFAULT_SETTINGS.desk.intervalMinutes * 60 * 1000,
+    nextBreakAt: null,
+    pausedUntil: null,
+    sessionActive: false,
+  });
+  const [countdownPulseAt, setCountdownPulseAt] = useState(0);
   const sessionRef = useRef(session);
   const settingsRef = useRef(settings);
   const pausedTodayRef = useRef(pausedToday);
@@ -101,13 +110,25 @@ export default function App() {
     [platform],
   );
 
+  const refreshSchedulerStatus = useCallback(async () => {
+    setSchedulerStatus(await platform.getSchedulerStatus());
+  }, [platform]);
+
   const persistSettings = useCallback(
     async (next: AppSettings) => {
+      const previousInterval = settingsRef.current.desk.intervalMinutes;
       setSettings(next);
+      settingsRef.current = next;
       await platform.persist(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-      await platform.armBreakScheduler(next.desk.intervalMinutes * 60 * 1000);
+      if (next.desk.intervalMinutes !== previousInterval) {
+        await platform.armBreakScheduler(next.desk.intervalMinutes * 60 * 1000);
+        if (next.desk.intervalMinutes > 0) {
+          setCountdownPulseAt(Date.now());
+        }
+        await refreshSchedulerStatus();
+      }
     },
-    [platform],
+    [platform, refreshSchedulerStatus],
   );
 
   const startBreak = useCallback(async () => {
@@ -137,16 +158,20 @@ export default function App() {
   const finishAndArm = useCallback(async () => {
     await platform.setSessionActive(false);
     await platform.acknowledgeBreak();
-  }, [platform]);
+    await refreshSchedulerStatus();
+  }, [platform, refreshSchedulerStatus]);
 
   const hideWidget = useCallback(async () => {
     const current = sessionRef.current;
-    if (current.status === "running") {
-      setSession(pauseSession(current, Date.now()));
+    if (current.status === "running" || current.status === "paused") {
+      setSession(sessionAfterStop(current));
+      await platform.setSessionActive(false);
+      await platform.acknowledgeBreak();
+      await refreshSchedulerStatus();
     }
     await platform.hideWindow();
     setHidden(true);
-  }, [platform]);
+  }, [platform, refreshSchedulerStatus]);
 
   const openSettings = useCallback(() => {
     setSession((current) => pauseSessionForSettings(current, Date.now()));
@@ -173,8 +198,9 @@ export default function App() {
         await platform.resumeBreaksToday();
       }
       setPausedToday(paused);
+      await refreshSchedulerStatus();
     },
-    [platform],
+    [platform, refreshSchedulerStatus],
   );
 
   useEffect(() => {
@@ -219,7 +245,10 @@ export default function App() {
       }
       setPausedToday(await platform.isPausedToday());
       setAutostartEnabled(await platform.isAutostartEnabled());
-      await platform.armBreakScheduler(loaded.desk.intervalMinutes * 60 * 1000);
+      await platform.ensureBreakScheduler(loaded.desk.intervalMinutes * 60 * 1000);
+      if (!cancelled) {
+        setSchedulerStatus(await platform.getSchedulerStatus());
+      }
 
       if (isTauriRuntime()) {
         unlisteners.push(await bindTauriWindowPersistence(platform));
@@ -291,6 +320,25 @@ export default function App() {
   useEffect(() => {
     setSession((current) => syncSession(current, now));
   }, [now]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      const status = await platform.getSchedulerStatus();
+      if (!cancelled) {
+        setSchedulerStatus(status);
+        setPausedToday(status.pausedUntil !== null && Date.now() < status.pausedUntil);
+      }
+    };
+    void refresh();
+    const id = window.setInterval(() => {
+      void refresh();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [platform]);
 
   useEffect(() => {
     if (session.status !== "running") {
@@ -380,7 +428,7 @@ export default function App() {
   const handleSnooze = () => {
     setSession(sessionAfterStop(sessionRef.current));
     void platform.setSessionActive(false);
-    void platform.snoozeBreak(SNOOZE_MS);
+    void platform.snoozeBreak(SNOOZE_MS).then(() => refreshSchedulerStatus());
     setSettingsOpen(false);
     setBalanceOrigin(null);
   };
@@ -393,6 +441,8 @@ export default function App() {
 
   const todayProgress = normalizeDailyProgress(dailyProgress, localDateKey());
   const balance = movementBalance(todayProgress, enabledExercisesForSettings(exercises, settings));
+  const nextBreakLabel = formatNextBreakLabel(schedulerStatus, now);
+  const countdownPulse = countdownPulseAt > 0 && now - countdownPulseAt < 900;
 
   if (hidden && platform.kind === "browser") {
     return (
@@ -427,6 +477,8 @@ export default function App() {
         settings={settings}
         pausedToday={pausedToday}
         autostartEnabled={autostartEnabled}
+        nextBreakLabel={nextBreakLabel}
+        countdownPulse={countdownPulse}
         settingsOpen={settingsOpen}
         balanceOpen={balanceOrigin !== null}
         balance={balance}

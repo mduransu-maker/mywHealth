@@ -8,7 +8,7 @@ import {
 } from "../app/windowSize";
 import type { EquipmentChoice, ExerciseMode, Focus, SpaceChoice } from "./types";
 
-export type DeskIntervalMinutes = 30 | 45 | 60;
+export type DeskIntervalMinutes = 0 | 30 | 45 | 60;
 export type DeskDurationMinutes = 3 | 5 | 8;
 export type BlockSeconds = 20 | 30 | 45;
 export type TrainingDurationMinutes = 5 | 10 | 15 | 20;
@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
 };
 
-const INTERVALS: DeskIntervalMinutes[] = [30, 45, 60];
+const INTERVALS: DeskIntervalMinutes[] = [0, 30, 45, 60];
 const DESK_DURATIONS: DeskDurationMinutes[] = [3, 5, 8];
 const BLOCKS: BlockSeconds[] = [20, 30, 45];
 const TRAINING_DURATIONS: TrainingDurationMinutes[] = [5, 10, 15, 20];

@@ -15,8 +15,8 @@ export const WINDOW_HEIGHT = {
   completed: 300,
   runningCollapsed: 372,
   runningExpanded: 472,
-  settingsDesk: 860,
-  settingsTraining: 980,
+  settingsDesk: 1020,
+  settingsTraining: 1140,
   settingsExercises: 640,
 } as const;
 
