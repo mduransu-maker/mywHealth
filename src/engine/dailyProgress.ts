@@ -143,12 +143,42 @@ export function recordCompletedSession(
   };
 }
 
+export interface RegionProgress {
+  region: BodyRegion;
+  completed: number;
+  total: number;
+  ratio: number;
+  covered: boolean;
+}
+
 export interface MovementBalance {
   sessionsCompleted: number;
   completedCount: number;
   enabledCount: number;
   coveredAreas: BodyRegion[];
+  regions: RegionProgress[];
   summary: string;
+  settingsSubtitle: string;
+  heroCaption: string;
+}
+
+export function regionProgress(
+  progress: DailyProgress,
+  enabledExercises: readonly Exercise[],
+): RegionProgress[] {
+  const completed = new Set(progress.completedExerciseIds);
+  return BODY_REGIONS.map((region) => {
+    const inRegion = enabledExercises.filter((exercise) => bodyRegionForExercise(exercise) === region);
+    const done = inRegion.filter((exercise) => completed.has(exercise.id)).length;
+    const total = inRegion.length;
+    return {
+      region,
+      completed: done,
+      total,
+      ratio: total === 0 ? 0 : done / total,
+      covered: done > 0,
+    };
+  });
 }
 
 export function movementBalance(
@@ -158,17 +188,15 @@ export function movementBalance(
   const enabledIds = new Set(enabledExercises.map((exercise) => exercise.id));
   const completedCount = progress.completedExerciseIds.filter((id) => enabledIds.has(id)).length;
   const pauseLabel = progress.sessionsCompleted === 1 ? "Pause" : "Pausen";
+  const regions = regionProgress(progress, enabledExercises);
   return {
     sessionsCompleted: progress.sessionsCompleted,
     completedCount,
     enabledCount: enabledExercises.length,
-    coveredAreas: progress.coveredAreas,
+    coveredAreas: regions.filter((region) => region.covered).map((region) => region.region),
+    regions,
     summary: `Heute · ${progress.sessionsCompleted} ${pauseLabel} · ${completedCount} / ${enabledExercises.length} Übungen`,
+    settingsSubtitle: `Heute: ${progress.sessionsCompleted} ${pauseLabel} · ${completedCount} / ${enabledExercises.length} Übungen`,
+    heroCaption: `Heute · ${progress.sessionsCompleted} ${pauseLabel}`,
   };
-}
-
-export type OrbBalanceView = "orb" | "balance";
-
-export function toggleOrbBalance(view: OrbBalanceView): OrbBalanceView {
-  return view === "orb" ? "balance" : "orb";
 }

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { previewChime } from "../audio/chime";
 import type { AppearancePreference } from "../app/theme";
 import { WINDOW_SIZE_OPTIONS, type WindowSizePreset } from "../app/windowSize";
 import type { AppSettings } from "../data/settings";
 import type { EquipmentChoice, Exercise, ExerciseMode, Focus, SpaceChoice } from "../data/types";
-import { toggleDisabledExercise } from "../engine/exercisePrefs";
+import type { MovementBalance } from "../engine/dailyProgress";
+import { enabledExercisesForSettings, toggleDisabledExercise } from "../engine/exercisePrefs";
 import { ExerciseManager } from "./ExerciseManager";
 
 interface SettingsSheetProps {
@@ -13,24 +14,92 @@ interface SettingsSheetProps {
   pausedToday: boolean;
   autostartEnabled: boolean;
   exerciseManagerOpen: boolean;
+  balance: MovementBalance;
   onExerciseManagerOpen: (open: boolean) => void;
+  onOpenBalance: () => void;
   onChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
   onAutostartChange: (enabled: boolean) => void;
 }
 
+function BellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l3 2" />
+    </svg>
+  );
+}
+
+function PowerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3v8" />
+      <path d="M7.2 6.4a7 7 0 1 0 9.6 0" />
+    </svg>
+  );
+}
+
+function MonitorIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="11" rx="2" />
+      <path d="M8 19h8M12 16v3" />
+    </svg>
+  );
+}
+
+function DumbbellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 9v6M18 9v6M4 10.5v3M20 10.5v3M6 12h12" />
+    </svg>
+  );
+}
+
+function ChartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 19V10M12 19V5M19 19v-7" />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 7h11M9 12h11M9 17h11" />
+      <path d="M5 7h.01M5 12h.01M5 17h.01" />
+    </svg>
+  );
+}
+
 function ToggleRow({
+  icon,
   label,
   checked,
   onChange,
 }: {
+  icon: ReactNode;
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
     <label className="toggle-row">
-      <span>{label}</span>
+      <span className="toggle-leading">
+        <span className="toggle-icon">{icon}</span>
+        {label}
+      </span>
       <input
         type="checkbox"
         role="switch"
@@ -41,31 +110,23 @@ function ToggleRow({
   );
 }
 
-function Segmented<T extends string>({
+function PillGroup<T extends string>({
   label,
   value,
   options,
   onChange,
   wrap = false,
-  space = false,
-  equipment = false,
 }: {
   label: string;
   value: T;
   options: Array<{ id: T; label: string }>;
   onChange: (value: T) => void;
   wrap?: boolean;
-  space?: boolean;
-  equipment?: boolean;
 }) {
   return (
     <div className="setting-block">
       <div className="setting-label">{label}</div>
-      <div
-        className={`segmented ${wrap ? "is-wrap" : ""} ${space ? "is-space" : ""} ${equipment ? "is-equipment" : ""}`}
-        role="group"
-        aria-label={label}
-      >
+      <div className={`pill-row ${wrap ? "is-wrap" : ""}`} role="group" aria-label={label}>
         {options.map((option) => (
           <button
             key={option.id}
@@ -81,13 +142,48 @@ function Segmented<T extends string>({
   );
 }
 
+function ModeCard({
+  active,
+  title,
+  subtitle,
+  icon,
+  onClick,
+}: {
+  active: boolean;
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      className={`mode-card ${active ? "is-active" : ""}`}
+      onClick={onClick}
+    >
+      {active ? (
+        <span className="mode-check" aria-hidden="true">
+          ✓
+        </span>
+      ) : null}
+      <span className="mode-card-icon">{icon}</span>
+      <strong>{title}</strong>
+      <span>{subtitle}</span>
+    </button>
+  );
+}
+
 export function SettingsSheet({
   exercises,
   settings,
   pausedToday,
   autostartEnabled,
   exerciseManagerOpen,
+  balance,
   onExerciseManagerOpen,
+  onOpenBalance,
   onChange,
   onPauseToday,
   onAutostartChange,
@@ -95,16 +191,13 @@ export function SettingsSheet({
   const [internalManagerOpen, setInternalManagerOpen] = useState(false);
   const managerOpen = exerciseManagerOpen ?? internalManagerOpen;
   const setMode = (mode: ExerciseMode) => onChange({ ...settings, mode });
+  const enabledCount = enabledExercisesForSettings(exercises, settings).length;
 
   if (managerOpen) {
     return (
       <ExerciseManager
         exercises={exercises}
         settings={settings}
-        onBack={() => {
-          setInternalManagerOpen(false);
-          onExerciseManagerOpen(false);
-        }}
         onToggle={(exerciseId, enabled) =>
           onChange(toggleDisabledExercise(exercises, settings, exerciseId, !enabled))
         }
@@ -114,48 +207,29 @@ export function SettingsSheet({
 
   return (
     <section className="settings-sheet" aria-label="Einstellungen">
-      <Segmented
-        label="Darstellung"
-        value={settings.appearance}
-        options={[
-          { id: "system", label: "System" },
-          { id: "light", label: "Hell" },
-          { id: "dark", label: "Dunkel" },
-        ]}
-        onChange={(appearance: AppearancePreference) => onChange({ ...settings, appearance })}
-      />
-
-      <Segmented
-        label="Größe"
-        value={settings.windowSize}
-        options={WINDOW_SIZE_OPTIONS.map((option) => ({ id: option.id, label: option.label }))}
-        onChange={(windowSize: WindowSizePreset) => onChange({ ...settings, windowSize })}
-      />
-
-      <div className="segmented mode-switch" role="tablist" aria-label="Modus">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={settings.mode === "desk"}
-          className={settings.mode === "desk" ? "is-selected" : ""}
-          onClick={() => setMode("desk")}
-        >
-          Schreibtisch
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={settings.mode === "training"}
-          className={settings.mode === "training" ? "is-selected" : ""}
-          onClick={() => setMode("training")}
-        >
-          Training
-        </button>
+      <div className="setting-block">
+        <div className="setting-label">Modus</div>
+        <div className="mode-cards" role="tablist" aria-label="Modus">
+          <ModeCard
+            active={settings.mode === "desk"}
+            title="Desk Mode"
+            subtitle="Am Schreibtisch"
+            icon={<MonitorIcon />}
+            onClick={() => setMode("desk")}
+          />
+          <ModeCard
+            active={settings.mode === "training"}
+            title="Training Mode"
+            subtitle="Mit Equipment"
+            icon={<DumbbellIcon />}
+            onClick={() => setMode("training")}
+          />
+        </div>
       </div>
 
       {settings.mode === "desk" ? (
         <>
-          <Segmented
+          <PillGroup
             label="Intervall"
             value={String(settings.desk.intervalMinutes)}
             options={[
@@ -170,7 +244,7 @@ export function SettingsSheet({
               })
             }
           />
-          <Segmented
+          <PillGroup
             label="Dauer"
             value={String(settings.desk.durationMinutes)}
             options={[
@@ -185,7 +259,7 @@ export function SettingsSheet({
               })
             }
           />
-          <Segmented
+          <PillGroup
             label="Block"
             value={String(settings.desk.blockSeconds)}
             options={[
@@ -200,31 +274,13 @@ export function SettingsSheet({
               })
             }
           />
-          <div className="settings-group">
-            <ToggleRow
-              label="Ton"
-              checked={settings.desk.sound}
-              onChange={(sound) => {
-                onChange({ ...settings, desk: { ...settings.desk, sound } });
-                if (sound) {
-                  previewChime();
-                }
-              }}
-            />
-            <ToggleRow label="Heute pausieren" checked={pausedToday} onChange={onPauseToday} />
-            <ToggleRow
-              label="Beim Start öffnen"
-              checked={autostartEnabled}
-              onChange={onAutostartChange}
-            />
-          </div>
         </>
       ) : (
         <>
-          <Segmented
-            label="Geräte"
+          <PillGroup
+            label="Equipment"
             value={settings.training.equipment}
-            equipment
+            wrap
             options={[
               { id: "none", label: "Ohne Geräte" },
               { id: "band", label: "Band" },
@@ -235,7 +291,7 @@ export function SettingsSheet({
               onChange({ ...settings, training: { ...settings.training, equipment } })
             }
           />
-          <Segmented
+          <PillGroup
             label="Fokus"
             value={settings.training.focus}
             wrap
@@ -250,7 +306,7 @@ export function SettingsSheet({
               onChange({ ...settings, training: { ...settings.training, focus } })
             }
           />
-          <Segmented
+          <PillGroup
             label="Dauer"
             value={String(settings.training.durationMinutes)}
             options={[
@@ -269,10 +325,10 @@ export function SettingsSheet({
               })
             }
           />
-          <Segmented
+          <PillGroup
             label="Platz"
             value={settings.training.space}
-            space
+            wrap
             options={[
               { id: "standing", label: "Stehend" },
               { id: "small", label: "Kleiner Bereich" },
@@ -282,25 +338,88 @@ export function SettingsSheet({
               onChange({ ...settings, training: { ...settings.training, space } })
             }
           />
-          <div className="settings-group">
-            <ToggleRow
-              label="Beim Start öffnen"
-              checked={autostartEnabled}
-              onChange={onAutostartChange}
-            />
-          </div>
         </>
       )}
 
+      <PillGroup
+        label="Darstellung"
+        value={settings.appearance}
+        options={[
+          { id: "system", label: "System" },
+          { id: "light", label: "Hell" },
+          { id: "dark", label: "Dunkel" },
+        ]}
+        onChange={(appearance: AppearancePreference) => onChange({ ...settings, appearance })}
+      />
+
+      <PillGroup
+        label="Größe"
+        value={settings.windowSize}
+        options={WINDOW_SIZE_OPTIONS.map((option) => ({ id: option.id, label: option.label }))}
+        onChange={(windowSize: WindowSizePreset) => onChange({ ...settings, windowSize })}
+      />
+
+      <div className="settings-group">
+        {settings.mode === "desk" ? (
+          <>
+            <ToggleRow
+              icon={<BellIcon />}
+              label="Ton"
+              checked={settings.desk.sound}
+              onChange={(sound) => {
+                onChange({ ...settings, desk: { ...settings.desk, sound } });
+                if (sound) {
+                  previewChime();
+                }
+              }}
+            />
+            <ToggleRow
+              icon={<ClockIcon />}
+              label="Heute pausieren"
+              checked={pausedToday}
+              onChange={onPauseToday}
+            />
+          </>
+        ) : null}
+        <ToggleRow
+          icon={<PowerIcon />}
+          label="Beim Start öffnen"
+          checked={autostartEnabled}
+          onChange={onAutostartChange}
+        />
+      </div>
+
+      <button type="button" className="settings-nav-card" onClick={onOpenBalance}>
+        <span className="settings-nav-icon">
+          <ChartIcon />
+        </span>
+        <span className="settings-nav-copy">
+          <strong>Deine Bewegungsbilanz</strong>
+          <small>{balance.settingsSubtitle}</small>
+        </span>
+        <span className="settings-nav-chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+
       <button
         type="button"
-        className="manage-exercises"
+        className="settings-nav-card"
         onClick={() => {
           setInternalManagerOpen(true);
           onExerciseManagerOpen(true);
         }}
       >
-        Übungen verwalten
+        <span className="settings-nav-icon">
+          <ListIcon />
+        </span>
+        <span className="settings-nav-copy">
+          <strong>Übungen verwalten</strong>
+          <small>{enabledCount} aktiv</small>
+        </span>
+        <span className="settings-nav-chevron" aria-hidden="true">
+          ›
+        </span>
       </button>
     </section>
   );

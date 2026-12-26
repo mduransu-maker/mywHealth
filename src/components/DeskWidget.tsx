@@ -11,7 +11,7 @@ import {
 } from "../app/widgetLayout";
 import type { AppSettings } from "../data/settings";
 import type { Exercise } from "../data/types";
-import type { MovementBalance, OrbBalanceView } from "../engine/dailyProgress";
+import type { MovementBalance } from "../engine/dailyProgress";
 import type { SessionState } from "../engine/sessionEngine";
 import {
   currentExercise,
@@ -24,6 +24,7 @@ import { Controls } from "./Controls";
 import { CountdownRing } from "./CountdownRing";
 import { Header } from "./Header";
 import { IdleState } from "./IdleState";
+import { MovementBalanceView } from "./MovementBalanceView";
 import { SettingsSheet } from "./SettingsSheet";
 
 interface DeskWidgetProps {
@@ -36,9 +37,11 @@ interface DeskWidgetProps {
   pausedToday: boolean;
   autostartEnabled: boolean;
   settingsOpen: boolean;
+  balanceOpen: boolean;
   balance: MovementBalance;
-  balanceView: OrbBalanceView;
-  onToggleBalance: () => void;
+  onOpenBalanceFromIdle: () => void;
+  onOpenBalanceFromSettings: () => void;
+  onCloseBalance: () => void;
   onToggleSettings: () => void;
   onSettingsChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
@@ -62,9 +65,11 @@ export function DeskWidget({
   pausedToday,
   autostartEnabled,
   settingsOpen,
+  balanceOpen,
   balance,
-  balanceView,
-  onToggleBalance,
+  onOpenBalanceFromIdle,
+  onOpenBalanceFromSettings,
+  onCloseBalance,
   onToggleSettings,
   onSettingsChange,
   onPauseToday,
@@ -83,7 +88,8 @@ export function DeskWidget({
   const showPlayer = session.status === "running" || session.status === "paused";
   const exercise = currentExercise(session) ?? previewExercise;
   const playing = session.status === "running";
-  const counter = showPlayer && !settingsOpen ? `${session.index + 1} / ${session.routine.length}` : null;
+  const counter =
+    showPlayer && !settingsOpen && !balanceOpen ? `${session.index + 1} / ${session.routine.length}` : null;
   const canOpenSettings = settingsAreAccessible(session.status);
   const layout = resolveWidgetLayout({
     status: session.status,
@@ -91,7 +97,7 @@ export function DeskWidget({
     hovered,
     mode: settings.mode,
     windowSize: settings.windowSize,
-    balanceOpen: balanceView === "balance" && (session.status === "idle" || session.status === "stopped"),
+    balanceOpen,
     exerciseManagerOpen: settingsOpen && exerciseManagerOpen,
   });
   const [chromeLayout, setChromeLayout] = useState<WidgetLayout>(layout);
@@ -220,19 +226,34 @@ export function DeskWidget({
     >
       <Header
         counter={counter}
-        settingsOpen={settingsOpen}
+        settingsOpen={settingsOpen && !balanceOpen}
+        balanceOpen={balanceOpen}
+        managerOpen={settingsOpen && exerciseManagerOpen && !balanceOpen}
         onToggleSettings={canOpenSettings ? onToggleSettings : () => undefined}
+        onBack={() => {
+          if (balanceOpen) {
+            onCloseBalance();
+            return;
+          }
+          if (exerciseManagerOpen) {
+            setExerciseManagerOpen(false);
+          }
+        }}
         onHide={onHide}
       />
 
-      {settingsOpen && canOpenSettings ? (
+      {balanceOpen ? (
+        <MovementBalanceView balance={balance} />
+      ) : settingsOpen && canOpenSettings ? (
         <SettingsSheet
           exercises={exercises}
           settings={settings}
           pausedToday={pausedToday}
           autostartEnabled={autostartEnabled}
           exerciseManagerOpen={exerciseManagerOpen}
+          balance={balance}
           onExerciseManagerOpen={setExerciseManagerOpen}
+          onOpenBalance={onOpenBalanceFromSettings}
           onChange={onSettingsChange}
           onPauseToday={onPauseToday}
           onAutostartChange={onAutostartChange}
@@ -260,13 +281,11 @@ export function DeskWidget({
         <IdleState
           settings={settings}
           pausedToday={pausedToday}
-          balance={balance}
-          balanceView={balanceView}
-          onToggleBalance={onToggleBalance}
+          onOpenBalance={onOpenBalanceFromIdle}
         />
       )}
 
-      {settingsOpen ? null : (
+      {settingsOpen || balanceOpen ? null : (
         <div className={`controls-slot ${chromeLayout.showSessionControls ? "is-visible" : "is-collapsed"}`}>
           <Controls
             status={session.status}
@@ -280,7 +299,7 @@ export function DeskWidget({
         </div>
       )}
 
-      <div className="session-progress" aria-hidden={!showPlayer || settingsOpen}>
+      <div className="session-progress" aria-hidden={!showPlayer || settingsOpen || balanceOpen}>
         <div
           className="session-progress-fill"
           style={{ width: `${getSessionProgress(session, now) * 100}%` }}

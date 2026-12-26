@@ -32,7 +32,11 @@ describe("widget layout", () => {
         mode: "desk",
         balanceOpen: true,
       }),
-    ).toMatchObject({ name: "idle-balance", height: WINDOW_HEIGHT.idleBalance });
+    ).toMatchObject({
+      name: "movement-balance",
+      height: WINDOW_HEIGHT.movementBalance,
+      showSessionControls: false,
+    });
 
     expect(
       resolveWidgetLayout({ status: "running", settingsOpen: false, hovered: false, mode: "desk" }),

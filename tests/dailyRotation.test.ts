@@ -8,8 +8,12 @@ import {
   normalizeDailyProgress,
   recordCompletedExercise,
   recordCompletedSession,
-  toggleOrbBalance,
 } from "../src/engine/dailyProgress";
+import {
+  closeBalance,
+  openBalanceFromIdle,
+  openBalanceFromSettings,
+} from "../src/app/balanceNav";
 import { generateModeRoutine } from "../src/engine/routineGenerator";
 
 function sequenceRng(values: number[]): () => number {
@@ -80,7 +84,7 @@ describe("fair daily rotation", () => {
     expect(normalized).toEqual(emptyDailyProgress(today));
   });
 
-  it("summarizes today's movement balance and toggles the idle orb", () => {
+  it("summarizes today's movement balance and region coverage", () => {
     const desk = exercises.filter((exercise) => exercise.mode.includes("desk"));
     let progress = emptyDailyProgress("2026-12-26");
     progress = recordCompletedSession(progress, "2026-12-26");
@@ -88,8 +92,20 @@ describe("fair daily rotation", () => {
     progress = recordCompletedExercise(progress, desk[0]!, "2026-12-26");
     const balance = movementBalance(progress, desk);
     expect(balance.summary).toBe(`Heute · 2 Pausen · 1 / ${desk.length} Übungen`);
+    expect(balance.settingsSubtitle).toBe(`Heute: 2 Pausen · 1 / ${desk.length} Übungen`);
+    expect(balance.heroCaption).toBe("Heute · 2 Pausen");
     expect(balance.coveredAreas.length).toBeGreaterThan(0);
-    expect(toggleOrbBalance("orb")).toBe("balance");
-    expect(toggleOrbBalance("balance")).toBe("orb");
+    expect(balance.regions).toHaveLength(5);
+    expect(balance.regions.some((region) => region.covered && region.completed >= 1)).toBe(true);
+  });
+
+  it("opens the same movement balance from the idle orb and from settings", () => {
+    expect(openBalanceFromIdle()).toEqual({ settingsOpen: false, balanceOrigin: "idle" });
+    expect(openBalanceFromSettings()).toEqual({ settingsOpen: true, balanceOrigin: "settings" });
+    expect(closeBalance(openBalanceFromIdle())).toEqual({ settingsOpen: false, balanceOrigin: null });
+    expect(closeBalance(openBalanceFromSettings())).toEqual({
+      settingsOpen: true,
+      balanceOrigin: null,
+    });
   });
 });

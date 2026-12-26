@@ -4,6 +4,9 @@ html[data-theme="dark"] {
   --text: #f5f7fb;
   --muted: rgba(235, 240, 248, 0.68);
   --ring: #0a84ff;
+  --accent: #0a84ff;
+  --pill-fill: rgba(255, 255, 255, 0.08);
+  --pill-active: rgba(10, 132, 255, 0.16);
   --ring-track: rgba(255, 255, 255, 0.12);
   --glass: rgba(28, 36, 52, 0.9);
   --glass-strong: rgba(22, 30, 46, 0.94);
@@ -37,6 +40,9 @@ html[data-theme="light"] {
   --text: #111827;
   --muted: #64748b;
   --ring: #007aff;
+  --accent: #2563eb;
+  --pill-fill: rgba(15, 23, 42, 0.06);
+  --pill-active: rgba(37, 99, 235, 0.1);
   --ring-track: rgba(15, 23, 42, 0.1);
   --glass: rgba(244, 246, 250, 0.92);
   --glass-strong: rgba(244, 246, 250, 0.96);
@@ -48,7 +54,7 @@ html[data-theme="light"] {
   --segment-track: rgba(15, 23, 42, 0.06);
   --segment-active: rgba(255, 255, 255, 0.92);
   --toggle-off: rgba(120, 120, 128, 0.28);
-  --toggle-on: #007aff;
+  --toggle-on: #2563eb;
   --hint-bg: rgba(255, 255, 255, 0.94);
   --hint-text: #111827;
   --progress-track: rgba(15, 23, 42, 0.08);
@@ -191,10 +197,24 @@ html.is-tauri .hidden-shell {
   user-select: none;
 }
 
+.widget-header.is-panel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .header-leading {
   justify-self: start;
   display: flex;
   align-items: center;
+  gap: 6px;
+}
+
+.header-title {
+  font-size: calc(15px * var(--widget-scale, 1));
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .drag-handle {
@@ -263,6 +283,8 @@ html.is-tauri .hidden-shell {
 .idle-state,
 .completion-state,
 .settings-sheet,
+.exercise-manager,
+.movement-balance,
 .exercise-stage {
   position: relative;
   z-index: 1;
@@ -312,73 +334,127 @@ html.is-tauri .hidden-shell {
     0 0 0 6px color-mix(in srgb, var(--ring) 16%, transparent);
 }
 
-.idle-state.is-balance-open {
-  padding: 4px 2px 2px;
-}
-
-.balance-card {
+.movement-balance {
   position: relative;
-  width: 100%;
-  border: 1px solid var(--glass-border);
-  border-radius: 22px;
-  padding: 16px 16px 14px;
-  background: var(--glass-strong);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  box-shadow:
-    var(--inset-highlight),
-    inset 0 0 0 1px var(--hairline);
-  animation: orb-morph 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.balance-kicker {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.balance-card strong {
-  display: block;
-  font-size: calc(15px * var(--widget-scale, 1));
-  font-weight: 620;
-  letter-spacing: -0.02em;
-}
-
-.balance-regions {
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  flex-direction: column;
+  gap: 18px;
+  padding: 10px 4px 8px;
+  overflow: auto;
 }
 
-.balance-region {
-  border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 11px;
-  color: var(--muted);
-  background: var(--button-fill);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+.balance-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 6px;
 }
 
-.balance-region.is-covered {
-  color: var(--text);
-  background: color-mix(in srgb, var(--ring) 18%, var(--button-fill));
+.balance-ring {
+  position: relative;
+  width: calc(148px * var(--widget-scale, 1));
+  height: calc(148px * var(--widget-scale, 1));
 }
 
-.balance-close {
+.balance-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.balance-ring .ring-track,
+.balance-ring .ring-value {
+  fill: none;
+  stroke-width: 7;
+}
+
+.balance-ring .ring-track {
+  stroke: var(--ring-track);
+}
+
+.balance-ring .ring-value {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 280ms ease;
+}
+
+.balance-ring-core {
   position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 22px;
-  height: 22px;
+  inset: 0;
   display: grid;
   place-items: center;
+}
+
+.balance-ring-core strong {
+  font-size: calc(22px * var(--widget-scale, 1));
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-hero p {
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: 16px;
+  font-size: calc(13px * var(--widget-scale, 1));
+}
+
+.balance-region-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.balance-region-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.balance-region-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: calc(13px * var(--widget-scale, 1));
+}
+
+.balance-region-row.is-covered .balance-region-meta {
+  color: var(--text);
+}
+
+.balance-region-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: transparent;
+  background: var(--pill-fill);
+}
+
+.balance-region-dot.is-covered {
+  color: #fff;
+  background: var(--accent);
+}
+
+.balance-region-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--progress-track);
+  overflow: hidden;
+}
+
+.balance-region-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .idle-mark span,
@@ -584,7 +660,9 @@ html.is-tauri .hidden-shell {
 
 .btn-primary:active,
 .pill-button:active,
-.segmented button:active {
+.pill-row button:active,
+.mode-card:active,
+.settings-nav-card:active {
   transform: scale(0.98);
 }
 
@@ -642,8 +720,8 @@ html.is-tauri .hidden-shell {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  gap: calc(7px * var(--widget-scale, 1));
-  padding: 6px 2px 4px;
+  gap: 12px;
+  padding: 8px 2px 6px;
   overflow: auto;
 }
 
@@ -652,35 +730,10 @@ html.is-tauri .hidden-shell {
   flex-shrink: 0;
 }
 
-.manage-exercises,
-.text-button {
-  border: 0;
-  background: transparent;
-  color: var(--ring);
-  cursor: pointer;
-  font-size: calc(13px * var(--widget-scale, 1));
-  font-weight: 560;
-  padding: 6px 4px 2px;
-  text-align: left;
-}
-
-.exercise-manager-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.exercise-manager-header h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 620;
-}
-
 .exercise-manager-list {
   overflow: auto;
   min-height: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--group-bg);
   box-shadow:
     inset 0 0 0 1px var(--hairline),
@@ -688,7 +741,7 @@ html.is-tauri .hidden-shell {
 }
 
 .exercise-manager-list .toggle-row {
-  padding: 8px 12px;
+  padding: 10px 12px;
 }
 
 .exercise-manager-list .toggle-row + .toggle-row {
@@ -700,79 +753,117 @@ html.is-tauri .hidden-shell {
 }
 
 .setting-label {
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: calc(12px * var(--widget-scale, 1));
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: calc(13px * var(--widget-scale, 1));
+  font-weight: 620;
 }
 
-.segmented {
+.mode-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-card {
+  position: relative;
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--segment-track);
-  box-shadow: inset 0 1px 0 var(--hairline);
-  box-sizing: border-box;
-  overflow: hidden;
-  align-items: stretch;
-}
-
-.segmented.is-wrap {
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 14px 8px 12px;
+  border: 1.5px solid transparent;
   border-radius: 18px;
-}
-
-.segmented button {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  border-radius: 999px;
-  padding: calc(7px * var(--widget-scale, 1)) 4px;
-  background: transparent;
+  background: var(--pill-fill);
   color: var(--muted);
   cursor: pointer;
-  font-size: calc(12px * var(--widget-scale, 1));
-  white-space: nowrap;
-  box-sizing: border-box;
-  line-height: 1.2;
+  text-align: center;
 }
 
-.segmented.is-wrap button {
-  flex: 1 1 calc(33.33% - 4px);
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.15;
+.mode-card strong {
+  color: var(--text);
+  font-size: calc(13px * var(--widget-scale, 1));
+  font-weight: 620;
 }
 
-.segmented.is-space,
-.segmented.is-equipment {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.segmented.is-equipment {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.segmented.is-space button {
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.15;
-  padding: 8px 4px;
+.mode-card span:last-child {
   font-size: calc(11px * var(--widget-scale, 1));
 }
 
-.segmented button.is-selected {
-  background: var(--segment-active);
+.mode-card-icon svg,
+.toggle-icon svg,
+.settings-nav-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mode-card.is-active {
+  border-color: var(--accent);
+  background: var(--pill-active);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.mode-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pill-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pill-row.is-wrap {
+  flex-wrap: wrap;
+}
+
+.pill-row button {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: calc(8px * var(--widget-scale, 1)) 8px;
+  background: var(--pill-fill);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: calc(12px * var(--widget-scale, 1));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill-row.is-wrap button {
+  flex: 1 1 calc(50% - 8px);
+  white-space: normal;
+}
+
+.pill-row button.is-selected {
+  background: var(--pill-active);
+  border-color: var(--accent);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  font-weight: 620;
 }
 
 .settings-group {
   display: flex;
   flex-direction: column;
-  margin-top: 2px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--group-bg);
   box-shadow:
     inset 0 0 0 1px var(--hairline),
@@ -781,24 +872,81 @@ html.is-tauri .hidden-shell {
 }
 
 .settings-group .toggle-row {
-  padding: calc(7px * var(--widget-scale, 1)) 12px;
+  padding: 10px 12px;
 }
 
 .settings-group .toggle-row + .toggle-row {
   border-top: 1px solid var(--hairline);
 }
 
-.mode-switch {
-  margin-bottom: 4px;
-}
-
 .toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 5px 4px;
   color: var(--text);
   font-size: calc(14px * var(--widget-scale, 1));
+}
+
+.toggle-leading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toggle-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.settings-nav-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--group-bg);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 1px var(--hairline),
+    var(--inset-highlight);
+}
+
+.settings-nav-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.settings-nav-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-nav-copy strong {
+  font-size: calc(13px * var(--widget-scale, 1));
+  font-weight: 620;
+}
+
+.settings-nav-copy small {
+  color: var(--muted);
+  font-size: calc(11px * var(--widget-scale, 1));
+}
+
+.settings-nav-chevron {
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
 }
 
 .toggle-row input {
@@ -852,19 +1000,6 @@ html.is-tauri .hidden-shell {
   }
 }
 
-@keyframes orb-morph {
-  from {
-    opacity: 0.4;
-    transform: scale(0.72);
-    border-radius: 999px;
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-    border-radius: 22px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ring-value,
   .exercise-stage,
@@ -873,7 +1008,8 @@ html.is-tauri .hidden-shell {
   .desk-widget,
   .controls-slot,
   .idle-mark,
-  .balance-card {
+  .balance-region-fill,
+  .balance-ring .ring-value {
     transition: none;
     animation: none;
   }

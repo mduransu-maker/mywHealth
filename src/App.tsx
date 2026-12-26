@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  closeBalance,
+  closeSettings,
+  openBalanceFromIdle,
+  openBalanceFromSettings,
+  type BalanceOrigin,
+} from "./app/balanceNav";
+import {
   applyResolvedTheme,
   resolveAppearance,
   systemPrefersDark,
@@ -30,9 +37,7 @@ import {
   normalizeDailyProgress,
   recordCompletedExercise,
   recordCompletedSession,
-  toggleOrbBalance,
   type DailyProgress,
-  type OrbBalanceView,
 } from "./engine/dailyProgress";
 import { enabledExercisesForSettings } from "./engine/exercisePrefs";
 import { generateModeRoutine } from "./engine/routineGenerator";
@@ -62,7 +67,7 @@ export default function App() {
   const [pausedToday, setPausedToday] = useState(false);
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [dailyProgress, setDailyProgress] = useState<DailyProgress>(() => emptyDailyProgress());
-  const [balanceView, setBalanceView] = useState<OrbBalanceView>("orb");
+  const [balanceOrigin, setBalanceOrigin] = useState<BalanceOrigin | null>(null);
   const sessionRef = useRef(session);
   const settingsRef = useRef(settings);
   const pausedTodayRef = useRef(pausedToday);
@@ -118,7 +123,7 @@ export default function App() {
     const next = startSession(routine, Date.now(), blockDurationMs(currentSettings), currentSettings.mode);
     setSession(next);
     setSettingsOpen(false);
-    setBalanceView("orb");
+    setBalanceOrigin(null);
     lastExerciseRef.current = routine[0]?.id ?? null;
     recordedIndexRef.current = null;
     skipAdvanceRef.current = false;
@@ -146,14 +151,14 @@ export default function App() {
   const openSettings = useCallback(() => {
     setSession((current) => pauseSessionForSettings(current, Date.now()));
     setSettingsOpen(true);
-    setBalanceView("orb");
+    setBalanceOrigin(null);
   }, []);
 
   const toggleSettings = useCallback(() => {
     setSettingsOpen((open) => {
       if (!open) {
         setSession((current) => pauseSessionForSettings(current, Date.now()));
-        setBalanceView("orb");
+        setBalanceOrigin(null);
         return true;
       }
       return false;
@@ -365,7 +370,7 @@ export default function App() {
   const handleStop = () => {
     setSession(sessionAfterStop(sessionRef.current));
     setSettingsOpen(false);
-    setBalanceView("orb");
+    setBalanceOrigin(null);
     void finishAndArm();
     if (shouldHideWindowAfterStop()) {
       void platform.hideWindow();
@@ -377,7 +382,7 @@ export default function App() {
     void platform.setSessionActive(false);
     void platform.snoozeBreak(SNOOZE_MS);
     setSettingsOpen(false);
-    setBalanceView("orb");
+    setBalanceOrigin(null);
   };
   const handleAutostartChange = (enabled: boolean) => {
     setAutostartEnabled(enabled);
@@ -423,10 +428,32 @@ export default function App() {
         pausedToday={pausedToday}
         autostartEnabled={autostartEnabled}
         settingsOpen={settingsOpen}
+        balanceOpen={balanceOrigin !== null}
         balance={balance}
-        balanceView={balanceView}
-        onToggleBalance={() => setBalanceView((view) => toggleOrbBalance(view))}
-        onToggleSettings={toggleSettings}
+        onOpenBalanceFromIdle={() => {
+          const next = openBalanceFromIdle();
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onOpenBalanceFromSettings={() => {
+          const next = openBalanceFromSettings();
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onCloseBalance={() => {
+          const next = closeBalance({ settingsOpen, balanceOrigin });
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onToggleSettings={() => {
+          if (settingsOpen || balanceOrigin) {
+            const next = closeSettings();
+            setSettingsOpen(next.settingsOpen);
+            setBalanceOrigin(next.balanceOrigin);
+            return;
+          }
+          toggleSettings();
+        }}
         onSettingsChange={(next) => void persistSettings(next)}
         onPauseToday={(paused) => void applyPausedToday(paused)}
         onAutostartChange={handleAutostartChange}

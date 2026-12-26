@@ -11,19 +11,19 @@ export const WINDOW_SHRINK_DELAY_MS = 280;
 
 export const WINDOW_HEIGHT = {
   idle: 348,
-  idleBalance: 428,
+  movementBalance: 548,
   completed: 300,
   runningCollapsed: 372,
   runningExpanded: 472,
-  settingsDesk: 648,
-  settingsTraining: 672,
+  settingsDesk: 860,
+  settingsTraining: 980,
   settingsExercises: 640,
 } as const;
 
 export type WidgetChrome = "collapsed" | "expanded";
 export type WidgetLayoutName =
   | "idle"
-  | "idle-balance"
+  | "movement-balance"
   | "completed"
   | "running-collapsed"
   | "running-expanded"
@@ -73,6 +73,15 @@ function layoutSize(
 export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
   const preset = input.windowSize ?? "normal";
 
+  if (input.balanceOpen) {
+    return {
+      name: "movement-balance",
+      chrome: "expanded",
+      ...layoutSize(preset, WINDOW_HEIGHT.movementBalance),
+      showSessionControls: false,
+    };
+  }
+
   if (input.settingsOpen) {
     if (input.exerciseManagerOpen) {
       return {
@@ -101,11 +110,10 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
   }
 
   if (input.status === "idle" || input.status === "stopped") {
-    const balanceOpen = Boolean(input.balanceOpen);
     return {
-      name: balanceOpen ? "idle-balance" : "idle",
+      name: "idle",
       chrome: "expanded",
-      ...layoutSize(preset, balanceOpen ? WINDOW_HEIGHT.idleBalance : WINDOW_HEIGHT.idle),
+      ...layoutSize(preset, WINDOW_HEIGHT.idle),
       showSessionControls: true,
     };
   }

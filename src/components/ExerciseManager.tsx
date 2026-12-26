@@ -5,21 +5,14 @@ import { canDisableExercise, exercisesForMode } from "../engine/exercisePrefs";
 interface ExerciseManagerProps {
   exercises: readonly Exercise[];
   settings: AppSettings;
-  onBack: () => void;
   onToggle: (exerciseId: string, enabled: boolean) => void;
 }
 
-export function ExerciseManager({ exercises, settings, onBack, onToggle }: ExerciseManagerProps) {
+export function ExerciseManager({ exercises, settings, onToggle }: ExerciseManagerProps) {
   const list = exercisesForMode(exercises, settings.mode);
 
   return (
     <section className="exercise-manager" aria-label="Übungen verwalten">
-      <div className="exercise-manager-header">
-        <button type="button" className="text-button" onClick={onBack}>
-          Zurück
-        </button>
-        <h2>Übungen verwalten</h2>
-      </div>
       <div className="exercise-manager-list">
         {list.map((exercise) => {
           const enabled = !settings.disabledExerciseIds.includes(exercise.id);
