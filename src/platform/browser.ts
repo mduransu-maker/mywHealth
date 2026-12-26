@@ -5,10 +5,12 @@ import {
   isBreakDue,
   isPausedToday,
   pauseBreaksToday,
+  resumeBreaksToday,
   snoozeBreak,
   syncScheduler,
   type BreakSchedulerState,
 } from "../engine/scheduler";
+import { readBrowserAutostart, writeBrowserAutostart } from "./autostart";
 import { STORAGE_KEYS, storageKey } from "./storage";
 import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
 
@@ -69,6 +71,9 @@ export function createBrowserPlatform(): PlatformAdapter {
     async showWindow() {
       emitHidden(false);
     },
+    async setWindowSize() {
+      // Browser preview resizes the widget with CSS instead of a native window.
+    },
     async quitApp() {
       emitHidden(true);
     },
@@ -99,9 +104,18 @@ export function createBrowserPlatform(): PlatformAdapter {
     async pauseBreaksToday() {
       writeScheduler(pauseBreaksToday(readScheduler(), Date.now()));
     },
+    async resumeBreaksToday() {
+      writeScheduler(resumeBreaksToday(readScheduler(), Date.now()));
+    },
     async isPausedToday() {
       const now = Date.now();
       return isPausedToday(syncScheduler(readScheduler(), now), now);
+    },
+    async isAutostartEnabled() {
+      return readBrowserAutostart();
+    },
+    async setAutostartEnabled(enabled) {
+      writeBrowserAutostart(enabled);
     },
     async acknowledgeBreak() {
       writeScheduler(acknowledgeBreak(readScheduler(), Date.now()));

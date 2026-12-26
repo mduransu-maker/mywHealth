@@ -7,4 +7,5 @@ export function storageKey(key: string): string {
 export const STORAGE_KEYS = {
   windowPosition: "window-position",
   scheduler: "scheduler",
+  autostart: "autostart",
 } as const;

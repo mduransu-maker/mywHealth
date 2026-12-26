@@ -189,10 +189,7 @@ export function stopSession(state: SessionState): SessionState {
     return state;
   }
 
-  return {
-    ...createIdleSession(),
-    status: "stopped",
-  };
+  return createIdleSession();
 }
 
 export function syncSession(state: SessionState, now: number): SessionState {

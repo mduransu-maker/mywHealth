@@ -11,7 +11,13 @@
     "core:window:allow-close",
     "core:window:allow-set-focus",
     "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-outer-position",
     "core:window:allow-set-always-on-top",
-    "core:event:default"
+    "core:window:allow-is-visible",
+    "core:event:default",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled"
   ]
 }

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 interface ControlsProps {
   status: "idle" | "running" | "paused" | "completed" | "stopped";
   onStart: () => void;
@@ -11,8 +13,8 @@ interface ControlsProps {
 function PauseIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="7" y="6" width="3.2" height="12" rx="1" />
-      <rect x="13.8" y="6" width="3.2" height="12" rx="1" />
+      <rect x="6.6" y="5.4" width="3.6" height="13.2" rx="1.8" />
+      <rect x="13.8" y="5.4" width="3.6" height="13.2" rx="1.8" />
     </svg>
   );
 }
@@ -20,7 +22,7 @@ function PauseIcon() {
 function PlayIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M9 7.2v9.6L17 12 9 7.2z" />
+      <path d="M8.4 6.35c0-.78.86-1.25 1.52-.83l8.05 5.15c.62.4.62 1.3 0 1.7l-8.05 5.15c-.66.42-1.52-.05-1.52-.83V6.35z" />
     </svg>
   );
 }
@@ -28,8 +30,8 @@ function PlayIcon() {
 function SkipIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7 7.2v9.6L14.2 12 7 7.2z" />
-      <rect x="15.4" y="7" width="2.2" height="10" rx="0.8" />
+      <path d="M6.5 6.45c0-.74.82-1.18 1.44-.78l7.05 4.55c.58.37.58 1.22 0 1.59l-7.05 4.55c-.62.4-1.44-.04-1.44-.78V6.45z" />
+      <rect x="16.15" y="6.2" width="2.5" height="11.6" rx="1.25" />
     </svg>
   );
 }
@@ -37,7 +39,7 @@ function SkipIcon() {
 function StopIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="7.5" y="7.5" width="9" height="9" rx="1.6" />
+      <rect x="7" y="7" width="10" height="10" rx="2.5" />
     </svg>
   );
 }
@@ -51,6 +53,8 @@ export function Controls({
   onSnooze,
   onStop,
 }: ControlsProps) {
+  const [hint, setHint] = useState<string | null>(null);
+
   if (status === "idle" || status === "stopped") {
     return (
       <div className="controls idle-controls">
@@ -66,25 +70,70 @@ export function Controls({
   }
 
   return (
-    <div className="controls">
-      {status === "paused" ? (
-        <button type="button" className="pill-button" onClick={onResume} aria-label="Weiter">
-          <PlayIcon />
+    <div className="controls-wrap">
+      <div className={`control-hint ${hint ? "is-visible" : ""}`} aria-hidden={!hint}>
+        {hint ?? "Pause"}
+      </div>
+      <div className="controls" onMouseLeave={() => setHint(null)}>
+        {status === "paused" ? (
+          <button
+            type="button"
+            className="pill-button"
+            onClick={onResume}
+            onMouseEnter={() => setHint("Weiter")}
+            onFocus={() => setHint("Weiter")}
+            onBlur={() => setHint(null)}
+            aria-label="Weiter"
+          >
+            <PlayIcon />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="pill-button"
+            onClick={onPause}
+            onMouseEnter={() => setHint("Pause")}
+            onFocus={() => setHint("Pause")}
+            onBlur={() => setHint(null)}
+            aria-label="Pause"
+          >
+            <PauseIcon />
+          </button>
+        )}
+        <button
+          type="button"
+          className="pill-button snooze-button"
+          onClick={onSnooze}
+          onMouseEnter={() => setHint("+5 Min verschieben")}
+          onFocus={() => setHint("+5 Min verschieben")}
+          onBlur={() => setHint(null)}
+          aria-label="+5 Min verschieben"
+        >
+          +5
         </button>
-      ) : (
-        <button type="button" className="pill-button" onClick={onPause} aria-label="Pause">
-          <PauseIcon />
+        <button
+          type="button"
+          className="pill-button"
+          onClick={onSkip}
+          onMouseEnter={() => setHint("Überspringen")}
+          onFocus={() => setHint("Überspringen")}
+          onBlur={() => setHint(null)}
+          aria-label="Überspringen"
+        >
+          <SkipIcon />
         </button>
-      )}
-      <button type="button" className="pill-button snooze-button" onClick={onSnooze} aria-label="5 Minuten später">
-        +5
-      </button>
-      <button type="button" className="pill-button" onClick={onSkip} aria-label="Überspringen">
-        <SkipIcon />
-      </button>
-      <button type="button" className="pill-button" onClick={onStop} aria-label="Beenden">
-        <StopIcon />
-      </button>
+        <button
+          type="button"
+          className="pill-button"
+          onClick={onStop}
+          onMouseEnter={() => setHint("Beenden")}
+          onFocus={() => setHint("Beenden")}
+          onBlur={() => setHint(null)}
+          aria-label="Beenden"
+        >
+          <StopIcon />
+        </button>
+      </div>
     </div>
   );
 }

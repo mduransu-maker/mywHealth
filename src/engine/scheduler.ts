@@ -33,6 +33,14 @@ export function pauseBreaksToday(state: BreakSchedulerState, now: number): Break
   };
 }
 
+export function resumeBreaksToday(state: BreakSchedulerState, now: number): BreakSchedulerState {
+  return {
+    ...state,
+    pausedUntil: null,
+    nextBreakAt: state.nextBreakAt ?? now + state.intervalMs,
+  };
+}
+
 export function isPausedToday(state: BreakSchedulerState, now: number): boolean {
   return state.pausedUntil !== null && now < state.pausedUntil;
 }

@@ -63,6 +63,13 @@ describe("routine generator", () => {
     expect(routine.every((exercise) => exercise.position !== "floor")).toBe(true);
   });
 
+  it("builds a default no-equipment full-body training routine", () => {
+    const routine = generateModeRoutine(exercises, { ...DEFAULT_SETTINGS, mode: "training" }, 6, () => 0.3);
+    expect(routine).toHaveLength(6);
+    expect(routine.every((exercise) => exercise.mode.includes("training"))).toBe(true);
+    expect(routine.every((exercise) => exercise.equipment.every((item) => item === "none"))).toBe(true);
+  });
+
   it("filters training routines by equipment, focus, and floor access", () => {
     const bandUpper = filterExercises(
       exercises,

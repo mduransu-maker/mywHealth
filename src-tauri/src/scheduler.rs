@@ -105,10 +105,7 @@ pub fn spawn_break_loop(app: AppHandle) {
 
         if should_emit {
             let _ = app.emit("break-due", ());
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            crate::present_overlay_window(&app);
         }
     });
 }
@@ -142,6 +139,18 @@ pub fn scheduler_pause_today(
     let mut guard = state.lock().map_err(|err| err.to_string())?;
     guard.paused_until = Some(end_of_local_day_ms());
     guard.next_break_at = None;
+    Ok(guard.snapshot())
+}
+
+#[tauri::command]
+pub fn scheduler_resume_today(
+    state: tauri::State<'_, Mutex<SchedulerState>>,
+) -> Result<SchedulerSnapshot, String> {
+    let mut guard = state.lock().map_err(|err| err.to_string())?;
+    guard.paused_until = None;
+    if guard.next_break_at.is_none() {
+        guard.next_break_at = Some(now_ms() + guard.interval_ms);
+    }
     Ok(guard.snapshot())
 }
 

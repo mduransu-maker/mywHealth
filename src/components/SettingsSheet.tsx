@@ -1,11 +1,37 @@
+import { previewChime } from "../audio/chime";
+import type { AppearancePreference } from "../app/theme";
 import type { AppSettings } from "../data/settings";
 import type { EquipmentChoice, ExerciseMode, Focus, SpaceChoice } from "../data/types";
 
 interface SettingsSheetProps {
   settings: AppSettings;
   pausedToday: boolean;
+  autostartEnabled: boolean;
   onChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
+  onAutostartChange: (enabled: boolean) => void;
+}
+
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="toggle-row">
+      <span>{label}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
 }
 
 function Segmented<T extends string>({
@@ -14,17 +40,25 @@ function Segmented<T extends string>({
   options,
   onChange,
   wrap = false,
+  space = false,
+  equipment = false,
 }: {
   label: string;
   value: T;
   options: Array<{ id: T; label: string }>;
   onChange: (value: T) => void;
   wrap?: boolean;
+  space?: boolean;
+  equipment?: boolean;
 }) {
   return (
     <div className="setting-block">
       <div className="setting-label">{label}</div>
-      <div className={`segmented ${wrap ? "is-wrap" : ""}`} role="group" aria-label={label}>
+      <div
+        className={`segmented ${wrap ? "is-wrap" : ""} ${space ? "is-space" : ""} ${equipment ? "is-equipment" : ""}`}
+        role="group"
+        aria-label={label}
+      >
         {options.map((option) => (
           <button
             key={option.id}
@@ -40,11 +74,29 @@ function Segmented<T extends string>({
   );
 }
 
-export function SettingsSheet({ settings, pausedToday, onChange, onPauseToday }: SettingsSheetProps) {
+export function SettingsSheet({
+  settings,
+  pausedToday,
+  autostartEnabled,
+  onChange,
+  onPauseToday,
+  onAutostartChange,
+}: SettingsSheetProps) {
   const setMode = (mode: ExerciseMode) => onChange({ ...settings, mode });
 
   return (
     <section className="settings-sheet" aria-label="Einstellungen">
+      <Segmented
+        label="Darstellung"
+        value={settings.appearance}
+        options={[
+          { id: "system", label: "System" },
+          { id: "light", label: "Hell" },
+          { id: "dark", label: "Dunkel" },
+        ]}
+        onChange={(appearance: AppearancePreference) => onChange({ ...settings, appearance })}
+      />
+
       <div className="segmented mode-switch" role="tablist" aria-label="Modus">
         <button
           type="button"
@@ -113,32 +165,33 @@ export function SettingsSheet({ settings, pausedToday, onChange, onPauseToday }:
               })
             }
           />
-          <label className="toggle-row">
-            <span>Ton</span>
-            <input
-              type="checkbox"
+          <div className="settings-group">
+            <ToggleRow
+              label="Ton"
               checked={settings.desk.sound}
-              onChange={(event) =>
-                onChange({ ...settings, desk: { ...settings.desk, sound: event.target.checked } })
-              }
+              onChange={(sound) => {
+                onChange({ ...settings, desk: { ...settings.desk, sound } });
+                if (sound) {
+                  previewChime();
+                }
+              }}
             />
-          </label>
-          <label className="toggle-row">
-            <span>Heute pausieren</span>
-            <input
-              type="checkbox"
-              checked={pausedToday}
-              onChange={(event) => onPauseToday(event.target.checked)}
+            <ToggleRow label="Heute pausieren" checked={pausedToday} onChange={onPauseToday} />
+            <ToggleRow
+              label="Beim Start öffnen"
+              checked={autostartEnabled}
+              onChange={onAutostartChange}
             />
-          </label>
+          </div>
         </>
       ) : (
         <>
           <Segmented
             label="Geräte"
             value={settings.training.equipment}
+            equipment
             options={[
-              { id: "none", label: "Ohne" },
+              { id: "none", label: "Ohne Geräte" },
               { id: "band", label: "Band" },
               { id: "dumbbells", label: "Hanteln" },
               { id: "both", label: "Beides" },
@@ -184,7 +237,7 @@ export function SettingsSheet({ settings, pausedToday, onChange, onPauseToday }:
           <Segmented
             label="Platz"
             value={settings.training.space}
-            wrap
+            space
             options={[
               { id: "standing", label: "Stehend" },
               { id: "small", label: "Kleiner Bereich" },
@@ -194,6 +247,13 @@ export function SettingsSheet({ settings, pausedToday, onChange, onPauseToday }:
               onChange({ ...settings, training: { ...settings.training, space } })
             }
           />
+          <div className="settings-group">
+            <ToggleRow
+              label="Beim Start öffnen"
+              checked={autostartEnabled}
+              onChange={onAutostartChange}
+            />
+          </div>
         </>
       )}
     </section>
