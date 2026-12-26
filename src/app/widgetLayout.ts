@@ -10,8 +10,8 @@ export const WINDOW_HEIGHT = {
   completed: 300,
   runningCollapsed: 372,
   runningExpanded: 472,
-  settingsDesk: 442,
-  settingsTraining: 476,
+  settingsDesk: 504,
+  settingsTraining: 530,
 } as const;
 
 export type WidgetChrome = "collapsed" | "expanded";

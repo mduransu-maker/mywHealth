@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  applyResolvedTheme,
+  resolveAppearance,
+  systemPrefersDark,
+} from "./app/theme";
+import {
   nextPausedToday,
   pauseSessionForSettings,
   sessionAfterStop,
@@ -121,6 +126,19 @@ export default function App() {
     },
     [platform],
   );
+
+  useEffect(() => {
+    const apply = () => {
+      applyResolvedTheme(resolveAppearance(settings.appearance, systemPrefersDark()));
+    };
+    apply();
+    if (settings.appearance !== "system") {
+      return;
+    }
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [settings.appearance]);
 
   useEffect(() => {
     const unlock = () => {

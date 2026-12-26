@@ -1,3 +1,7 @@
+import {
+  isAppearancePreference,
+  type AppearancePreference,
+} from "../app/theme";
 import type { EquipmentChoice, ExerciseMode, Focus, SpaceChoice } from "./types";
 
 export type DeskIntervalMinutes = 30 | 45 | 60;
@@ -21,6 +25,7 @@ export interface TrainingSettings {
 
 export interface AppSettings {
   mode: ExerciseMode;
+  appearance: AppearancePreference;
   desk: DeskSettings;
   training: TrainingSettings;
 }
@@ -29,6 +34,7 @@ export const SETTINGS_STORAGE_KEY = "settings";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   mode: "desk",
+  appearance: "system",
   desk: {
     intervalMinutes: 45,
     durationMinutes: 5,
@@ -63,6 +69,9 @@ export function normalizeSettings(value: unknown): AppSettings {
 
   return {
     mode: raw.mode === "training" ? "training" : "desk",
+    appearance: isAppearancePreference(raw.appearance)
+      ? raw.appearance
+      : DEFAULT_SETTINGS.appearance,
     desk: {
       intervalMinutes: pick(desk.intervalMinutes, INTERVALS, DEFAULT_SETTINGS.desk.intervalMinutes),
       durationMinutes: pick(desk.durationMinutes, DESK_DURATIONS, DEFAULT_SETTINGS.desk.durationMinutes),

@@ -7,6 +7,7 @@ describe("settings", () => {
   it("falls back to defaults for unknown stored values", () => {
     const settings = normalizeSettings({ mode: "nope", desk: { intervalMinutes: 12 } });
     expect(settings.mode).toBe("desk");
+    expect(settings.appearance).toBe("system");
     expect(settings.desk.intervalMinutes).toBe(DEFAULT_SETTINGS.desk.intervalMinutes);
   });
 
