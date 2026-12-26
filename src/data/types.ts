@@ -10,7 +10,7 @@ export type SpaceChoice = "standing" | "small" | "floor";
 export interface ExerciseAnimation {
   source: "flow";
   sourceId: string;
-  frames: [string, string, string];
+  frames: string[];
   sequence: number[];
   frameDurationMs: number;
 }

@@ -1,12 +1,19 @@
+import { useState } from "react";
 import { previewChime } from "../audio/chime";
 import type { AppearancePreference } from "../app/theme";
+import { WINDOW_SIZE_OPTIONS, type WindowSizePreset } from "../app/windowSize";
 import type { AppSettings } from "../data/settings";
-import type { EquipmentChoice, ExerciseMode, Focus, SpaceChoice } from "../data/types";
+import type { EquipmentChoice, Exercise, ExerciseMode, Focus, SpaceChoice } from "../data/types";
+import { toggleDisabledExercise } from "../engine/exercisePrefs";
+import { ExerciseManager } from "./ExerciseManager";
 
 interface SettingsSheetProps {
+  exercises: readonly Exercise[];
   settings: AppSettings;
   pausedToday: boolean;
   autostartEnabled: boolean;
+  exerciseManagerOpen: boolean;
+  onExerciseManagerOpen: (open: boolean) => void;
   onChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
   onAutostartChange: (enabled: boolean) => void;
@@ -75,14 +82,35 @@ function Segmented<T extends string>({
 }
 
 export function SettingsSheet({
+  exercises,
   settings,
   pausedToday,
   autostartEnabled,
+  exerciseManagerOpen,
+  onExerciseManagerOpen,
   onChange,
   onPauseToday,
   onAutostartChange,
 }: SettingsSheetProps) {
+  const [internalManagerOpen, setInternalManagerOpen] = useState(false);
+  const managerOpen = exerciseManagerOpen ?? internalManagerOpen;
   const setMode = (mode: ExerciseMode) => onChange({ ...settings, mode });
+
+  if (managerOpen) {
+    return (
+      <ExerciseManager
+        exercises={exercises}
+        settings={settings}
+        onBack={() => {
+          setInternalManagerOpen(false);
+          onExerciseManagerOpen(false);
+        }}
+        onToggle={(exerciseId, enabled) =>
+          onChange(toggleDisabledExercise(exercises, settings, exerciseId, !enabled))
+        }
+      />
+    );
+  }
 
   return (
     <section className="settings-sheet" aria-label="Einstellungen">
@@ -95,6 +123,13 @@ export function SettingsSheet({
           { id: "dark", label: "Dunkel" },
         ]}
         onChange={(appearance: AppearancePreference) => onChange({ ...settings, appearance })}
+      />
+
+      <Segmented
+        label="Größe"
+        value={settings.windowSize}
+        options={WINDOW_SIZE_OPTIONS.map((option) => ({ id: option.id, label: option.label }))}
+        onChange={(windowSize: WindowSizePreset) => onChange({ ...settings, windowSize })}
       />
 
       <div className="segmented mode-switch" role="tablist" aria-label="Modus">
@@ -256,6 +291,17 @@ export function SettingsSheet({
           </div>
         </>
       )}
+
+      <button
+        type="button"
+        className="manage-exercises"
+        onClick={() => {
+          setInternalManagerOpen(true);
+          onExerciseManagerOpen(true);
+        }}
+      >
+        Übungen verwalten
+      </button>
     </section>
   );
 }

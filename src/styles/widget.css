@@ -126,7 +126,7 @@ html.is-tauri .app-shell {
 .desk-widget,
 .hidden-shell {
   position: relative;
-  width: min(360px, 100%);
+  width: min(var(--widget-width, 360px), 100%);
   height: var(--widget-height, 348px);
   min-height: var(--widget-height, 348px);
   display: flex;
@@ -139,11 +139,15 @@ html.is-tauri .app-shell {
     var(--shadow),
     var(--inset-highlight),
     inset 0 0 0 1px var(--hairline);
-  padding: 10px 14px 8px;
+  padding:
+    calc(10px * var(--widget-scale, 1))
+    calc(14px * var(--widget-scale, 1))
+    calc(8px * var(--widget-scale, 1));
   overflow: hidden;
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   transition:
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
     height 260ms cubic-bezier(0.22, 1, 0.36, 1),
     min-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -211,7 +215,7 @@ html.is-tauri .hidden-shell {
 }
 
 .exercise-counter {
-  font-size: 12px;
+  font-size: calc(12px * var(--widget-scale, 1));
   letter-spacing: 0.01em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -277,8 +281,8 @@ html.is-tauri .hidden-shell {
 
 .idle-mark,
 .completion-mark {
-  width: 46px;
-  height: 46px;
+  width: calc(46px * var(--widget-scale, 1));
+  height: calc(46px * var(--widget-scale, 1));
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -286,6 +290,95 @@ html.is-tauri .hidden-shell {
   background: radial-gradient(circle at 30% 28%, color-mix(in srgb, var(--ring) 28%, transparent), transparent 70%);
   border: 1px solid var(--hairline);
   box-shadow: var(--inset-highlight);
+}
+
+.idle-mark {
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.idle-mark:hover,
+.idle-mark:focus-visible {
+  transform: scale(1.06);
+  box-shadow:
+    var(--inset-highlight),
+    0 0 0 6px color-mix(in srgb, var(--ring) 16%, transparent);
+}
+
+.idle-state.is-balance-open {
+  padding: 4px 2px 2px;
+}
+
+.balance-card {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 16px 16px 14px;
+  background: var(--glass-strong);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    var(--inset-highlight),
+    inset 0 0 0 1px var(--hairline);
+  animation: orb-morph 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.balance-kicker {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.balance-card strong {
+  display: block;
+  font-size: calc(15px * var(--widget-scale, 1));
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.balance-regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.balance-region {
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--button-fill);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.balance-region.is-covered {
+  color: var(--text);
+  background: color-mix(in srgb, var(--ring) 18%, var(--button-fill));
+}
+
+.balance-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 16px;
 }
 
 .idle-mark span,
@@ -300,7 +393,7 @@ html.is-tauri .hidden-shell {
 .exercise-copy h1,
 .hidden-shell h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: calc(26px * var(--widget-scale, 1));
   font-weight: 620;
   letter-spacing: -0.03em;
 }
@@ -328,8 +421,8 @@ html.is-tauri .hidden-shell {
 
 .countdown-ring {
   position: relative;
-  width: 216px;
-  height: 216px;
+  width: calc(216px * var(--widget-scale, 1));
+  height: calc(216px * var(--widget-scale, 1));
   margin: 2px auto 0;
 }
 
@@ -365,8 +458,8 @@ html.is-tauri .hidden-shell {
 
 .silhouette-player {
   position: relative;
-  width: 156px;
-  height: 156px;
+  width: calc(156px * var(--widget-scale, 1));
+  height: calc(156px * var(--widget-scale, 1));
 }
 
 .silhouette-frame {
@@ -543,19 +636,73 @@ html.is-tauri .hidden-shell {
   background: var(--progress-fill);
 }
 
-.settings-sheet {
+.settings-sheet,
+.exercise-manager {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
-  gap: 7px;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: calc(7px * var(--widget-scale, 1));
   padding: 6px 2px 4px;
-  overflow: hidden;
+  overflow: auto;
+}
+
+.settings-sheet > *,
+.exercise-manager > * {
+  flex-shrink: 0;
+}
+
+.manage-exercises,
+.text-button {
+  border: 0;
+  background: transparent;
+  color: var(--ring);
+  cursor: pointer;
+  font-size: calc(13px * var(--widget-scale, 1));
+  font-weight: 560;
+  padding: 6px 4px 2px;
+  text-align: left;
+}
+
+.exercise-manager-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exercise-manager-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.exercise-manager-list {
+  overflow: auto;
+  min-height: 0;
+  border-radius: 14px;
+  background: var(--group-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--hairline),
+    var(--inset-highlight);
+}
+
+.exercise-manager-list .toggle-row {
+  padding: 8px 12px;
+}
+
+.exercise-manager-list .toggle-row + .toggle-row {
+  border-top: 1px solid var(--hairline);
+}
+
+.toggle-row.is-locked {
+  opacity: 0.72;
 }
 
 .setting-label {
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--widget-scale, 1));
 }
 
 .segmented {
@@ -565,10 +712,14 @@ html.is-tauri .hidden-shell {
   border-radius: 999px;
   background: var(--segment-track);
   box-shadow: inset 0 1px 0 var(--hairline);
+  box-sizing: border-box;
+  overflow: hidden;
+  align-items: stretch;
 }
 
 .segmented.is-wrap {
   flex-wrap: wrap;
+  border-radius: 18px;
 }
 
 .segmented button {
@@ -576,12 +727,14 @@ html.is-tauri .hidden-shell {
   min-width: 0;
   border: 0;
   border-radius: 999px;
-  padding: 7px 4px;
+  padding: calc(7px * var(--widget-scale, 1)) 4px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: calc(12px * var(--widget-scale, 1));
   white-space: nowrap;
+  box-sizing: border-box;
+  line-height: 1.2;
 }
 
 .segmented.is-wrap button {
@@ -606,15 +759,13 @@ html.is-tauri .hidden-shell {
   white-space: normal;
   line-height: 1.15;
   padding: 8px 4px;
-  font-size: 11px;
+  font-size: calc(11px * var(--widget-scale, 1));
 }
 
 .segmented button.is-selected {
   background: var(--segment-active);
   color: var(--text);
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .settings-group {
@@ -630,7 +781,7 @@ html.is-tauri .hidden-shell {
 }
 
 .settings-group .toggle-row {
-  padding: 7px 12px;
+  padding: calc(7px * var(--widget-scale, 1)) 12px;
 }
 
 .settings-group .toggle-row + .toggle-row {
@@ -647,7 +798,7 @@ html.is-tauri .hidden-shell {
   justify-content: space-between;
   padding: 5px 4px;
   color: var(--text);
-  font-size: 14px;
+  font-size: calc(14px * var(--widget-scale, 1));
 }
 
 .toggle-row input {
@@ -701,13 +852,28 @@ html.is-tauri .hidden-shell {
   }
 }
 
+@keyframes orb-morph {
+  from {
+    opacity: 0.4;
+    transform: scale(0.72);
+    border-radius: 999px;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    border-radius: 22px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ring-value,
   .exercise-stage,
   .control-hint,
   .toggle-row input::after,
   .desk-widget,
-  .controls-slot {
+  .controls-slot,
+  .idle-mark,
+  .balance-card {
     transition: none;
     animation: none;
   }

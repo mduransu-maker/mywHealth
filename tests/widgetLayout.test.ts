@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { WINDOW_SIZE_PRESETS } from "../src/app/windowSize";
 import {
   WINDOW_HEIGHT,
   WINDOW_SHRINK_DELAY_MS,
@@ -22,6 +23,16 @@ describe("widget layout", () => {
     expect(
       resolveWidgetLayout({ status: "idle", settingsOpen: false, hovered: false, mode: "desk" }),
     ).toMatchObject({ name: "idle", height: WINDOW_HEIGHT.idle, width: WINDOW_WIDTH });
+
+    expect(
+      resolveWidgetLayout({
+        status: "idle",
+        settingsOpen: false,
+        hovered: false,
+        mode: "desk",
+        balanceOpen: true,
+      }),
+    ).toMatchObject({ name: "idle-balance", height: WINDOW_HEIGHT.idleBalance });
 
     expect(
       resolveWidgetLayout({ status: "running", settingsOpen: false, hovered: false, mode: "desk" }),
@@ -58,10 +69,36 @@ describe("widget layout", () => {
     });
   });
 
+  it("scales Klein, Normal, and Groß widths with proportional heights", () => {
+    const small = resolveWidgetLayout({
+      status: "idle",
+      settingsOpen: false,
+      hovered: false,
+      mode: "desk",
+      windowSize: "small",
+    });
+    const large = resolveWidgetLayout({
+      status: "running",
+      settingsOpen: false,
+      hovered: true,
+      mode: "desk",
+      windowSize: "large",
+    });
+
+    expect(small.width).toBe(WINDOW_SIZE_PRESETS.small.width);
+    expect(small.height).toBe(Math.round(WINDOW_HEIGHT.idle * WINDOW_SIZE_PRESETS.small.scale));
+    expect(large.width).toBe(WINDOW_SIZE_PRESETS.large.width);
+    expect(large.height).toBe(Math.round(WINDOW_HEIGHT.runningExpanded * WINDOW_SIZE_PRESETS.large.scale));
+    expect(small.width).toBeLessThan(WINDOW_WIDTH);
+    expect(large.width).toBeGreaterThan(WINDOW_WIDTH);
+  });
+
   it("resizes the native window immediately when growing and after chrome when shrinking", () => {
     expect(windowResizePhase(372, 472)).toBe("immediate");
     expect(windowResizePhase(472, 372)).toBe("after-chrome");
     expect(windowResizePhase(348, 504)).toBe("immediate");
+    expect(windowResizePhase(348, 348, 360, 410)).toBe("immediate");
+    expect(windowResizePhase(348, 348, 360, 300)).toBe("after-chrome");
     expect(WINDOW_SHRINK_DELAY_MS).toBeGreaterThan(260);
   });
 

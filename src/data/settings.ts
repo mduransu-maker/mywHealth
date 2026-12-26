@@ -2,6 +2,10 @@ import {
   isAppearancePreference,
   type AppearancePreference,
 } from "../app/theme";
+import {
+  isWindowSizePreset,
+  type WindowSizePreset,
+} from "../app/windowSize";
 import type { EquipmentChoice, ExerciseMode, Focus, SpaceChoice } from "./types";
 
 export type DeskIntervalMinutes = 30 | 45 | 60;
@@ -26,6 +30,8 @@ export interface TrainingSettings {
 export interface AppSettings {
   mode: ExerciseMode;
   appearance: AppearancePreference;
+  windowSize: WindowSizePreset;
+  disabledExerciseIds: string[];
   desk: DeskSettings;
   training: TrainingSettings;
 }
@@ -35,6 +41,8 @@ export const SETTINGS_STORAGE_KEY = "settings";
 export const DEFAULT_SETTINGS: AppSettings = {
   mode: "desk",
   appearance: "system",
+  windowSize: "normal",
+  disabledExerciseIds: [],
   desk: {
     intervalMinutes: 45,
     durationMinutes: 5,
@@ -61,6 +69,13 @@ function pick<T>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
+function normalizeDisabledIds(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return [...new Set(value.filter((id): id is string => typeof id === "string" && id.length > 0))];
+}
+
 export function normalizeSettings(value: unknown): AppSettings {
   const raw = value && typeof value === "object" ? (value as Partial<AppSettings>) : {};
   const desk = raw.desk && typeof raw.desk === "object" ? raw.desk : DEFAULT_SETTINGS.desk;
@@ -72,6 +87,8 @@ export function normalizeSettings(value: unknown): AppSettings {
     appearance: isAppearancePreference(raw.appearance)
       ? raw.appearance
       : DEFAULT_SETTINGS.appearance,
+    windowSize: isWindowSizePreset(raw.windowSize) ? raw.windowSize : DEFAULT_SETTINGS.windowSize,
+    disabledExerciseIds: normalizeDisabledIds(raw.disabledExerciseIds),
     desk: {
       intervalMinutes: pick(desk.intervalMinutes, INTERVALS, DEFAULT_SETTINGS.desk.intervalMinutes),
       durationMinutes: pick(desk.durationMinutes, DESK_DURATIONS, DEFAULT_SETTINGS.desk.durationMinutes),

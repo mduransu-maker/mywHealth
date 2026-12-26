@@ -1,8 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { availableMonitors, getCurrentWindow } from "@tauri-apps/api/window";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import {
+  clampWindowPosition,
+  monitorBoundsFromWorkArea,
+  WINDOW_POSITION_SAVE_DEBOUNCE_MS,
+} from "../app/windowPosition";
 import { STORAGE_KEYS, storageKey } from "./storage";
 import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
 
@@ -13,6 +18,16 @@ function isTrayAction(value: string): value is TrayAction {
     value === "quit" ||
     value === "show" ||
     value === "open-settings"
+  );
+}
+
+async function clampedPosition(position: WindowPosition): Promise<WindowPosition> {
+  const appWindow = getCurrentWindow();
+  const [size, monitors] = await Promise.all([appWindow.outerSize(), availableMonitors()]);
+  return clampWindowPosition(
+    position,
+    { width: size.width, height: size.height },
+    monitors.map(monitorBoundsFromWorkArea),
   );
 }
 
@@ -30,7 +45,8 @@ export function createTauriPlatform(): PlatformAdapter {
     async setWindowSize(width, height) {
       const position = await appWindow.outerPosition();
       await appWindow.setSize(new LogicalSize(width, height));
-      await appWindow.setPosition(position);
+      const next = await clampedPosition({ x: position.x, y: position.y });
+      await appWindow.setPosition(new PhysicalPosition(next.x, next.y));
     },
     async quitApp() {
       await invoke("quit_app");
@@ -45,7 +61,8 @@ export function createTauriPlatform(): PlatformAdapter {
       return localStorage.getItem(storageKey(key));
     },
     async saveWindowPosition(position: WindowPosition) {
-      localStorage.setItem(storageKey(STORAGE_KEYS.windowPosition), JSON.stringify(position));
+      const next = await clampedPosition(position);
+      localStorage.setItem(storageKey(STORAGE_KEYS.windowPosition), JSON.stringify(next));
     },
     async restoreWindowPosition() {
       const raw = localStorage.getItem(storageKey(STORAGE_KEYS.windowPosition));
@@ -54,7 +71,9 @@ export function createTauriPlatform(): PlatformAdapter {
       }
       try {
         const position = JSON.parse(raw) as WindowPosition;
-        await appWindow.setPosition(new PhysicalPosition(position.x, position.y));
+        const next = await clampedPosition(position);
+        await appWindow.setPosition(new PhysicalPosition(next.x, next.y));
+        localStorage.setItem(storageKey(STORAGE_KEYS.windowPosition), JSON.stringify(next));
       } catch {
         // Ignore invalid stored coordinates and keep the default placement.
       }
@@ -115,8 +134,20 @@ export function createTauriPlatform(): PlatformAdapter {
 export async function bindTauriWindowPersistence(platform: PlatformAdapter): Promise<() => void> {
   const appWindow = getCurrentWindow();
   await platform.restoreWindowPosition();
+  let timer: number | null = null;
   const unlisten = await appWindow.onMoved(({ payload }) => {
-    void platform.saveWindowPosition({ x: payload.x, y: payload.y });
+    if (timer !== null) {
+      window.clearTimeout(timer);
+    }
+    timer = window.setTimeout(() => {
+      timer = null;
+      void platform.saveWindowPosition({ x: payload.x, y: payload.y });
+    }, WINDOW_POSITION_SAVE_DEBOUNCE_MS);
   });
-  return unlisten;
+  return () => {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+    }
+    unlisten();
+  };
 }

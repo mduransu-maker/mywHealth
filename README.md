@@ -34,7 +34,7 @@ Die Fachlogik bleibt von der Oberfläche getrennt:
 
 - Node.js 20 oder neuer
 - Für die Desktop-App: Rust, Tauri-2-CLI und die plattformüblichen Systemabhängigkeiten
-- Zielplattform dieser Phase: macOS
+- Zielplattformen: macOS und Windows
 
 Auf dem Mac:
 
@@ -87,12 +87,13 @@ Unter Einstellungen kann **Beim Start öffnen** den macOS-Login-Start über eine
 
 Der native Rust-Scheduler prüft den nächsten Erinnerungszeitpunkt im Hintergrund, damit ausgeblendete WebView-Timer auf macOS die Pause nicht verschlucken. Session- und Pausenzeiten werden aus absoluten Zielzeitpunkten berechnet, damit Pause und Ruhezustand korrekt bleiben.
 
-Vollbild-Spaces und `tauri-nspanel` sind in dieser Phase bewusst nicht enthalten. Das Fenster schwebt über normalen Fenstern.
+Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` über Vollbild-Spaces. Die letzte Fensterposition wird lokal gespeichert und beim nächsten Start auf die verfügbaren Monitore begrenzt. Unter Einstellungen lässt sich die Fenstergröße zwischen Klein, Normal und Groß wählen.
 
 ## Desk Mode
 
 - Schreibtisch-Übungen ohne Equipment und ohne Boden, mit lokalen Flow-Silhouetten
-- Einstellbar: Intervall 30/45/60 Min, Dauer 3/5/8 Min, Blocklänge 20/30/45 s, Ton und Start bei Login
+- Einstellbar: Intervall 30/45/60 Min, Dauer 3/5/8 Min, Blocklänge 20/30/45 s, Ton, Start bei Login, Fenstergröße und einzelne Übungen
+- Faire Tagesrotation: zuerst kommen Übungen, die heute noch nicht dran waren. Ein Klick auf den Orb zeigt die ruhige Tagesbilanz.
 - Manueller Start im Leerlauf über **Pause starten**, plus Pause, +5 Min, Überspringen und Beenden
 - Animationen aus dem [Flow Exercise Dataset](https://github.com/ozansozuozgit/flow-exercise-dataset): Daten MIT, Artwork CC0-1.0. Hinweise in `public/flow/`
 - `scripts/prepare-flow-assets.py` rastert die Frames, füllt offene Gesichtsflächen und färbt jede Silhouette einheitlich `#F4F2ED`

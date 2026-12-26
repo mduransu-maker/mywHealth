@@ -42,12 +42,13 @@ def audit() -> dict[str, object]:
     issues: list[str] = []
     frames = 0
     for folder in folders:
-        for index in range(3):
-            path = folder / f"frame-0{index}.png"
-            if not path.exists():
-                issues.append(f"missing {path.relative_to(ROOT)}")
-                continue
+        frame_paths = sorted(folder.glob("frame-*.png"))
+        if not frame_paths:
+            issues.append(f"missing frames in {folder.name}")
+            continue
+        for path in frame_paths:
             frames += 1
+            index = path.stem.replace("frame-", "")
             arr = np.array(Image.open(path).convert("RGBA"))
             visible = arr[:, :, 3] > 0
             if not visible.any():

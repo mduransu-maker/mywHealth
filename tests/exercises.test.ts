@@ -6,7 +6,7 @@ import { exercises } from "../src/data/exercises";
 describe("exercise dataset", () => {
   it("keeps desk exercises equipment-free, off the floor, and locally framed", () => {
     const desk = exercises.filter((exercise) => exercise.mode.includes("desk"));
-    expect(desk.length).toBeGreaterThanOrEqual(8);
+    expect(desk.length).toBeGreaterThanOrEqual(21);
 
     for (const exercise of desk) {
       expect(exercise.equipment).toEqual(["none"]);
@@ -24,14 +24,30 @@ describe("exercise dataset", () => {
       expect(exercise.nameDe.length).toBeGreaterThan(0);
       expect(exercise.cue.split(/\s+/).length).toBeLessThanOrEqual(8);
       expect(exercise.focus.length).toBeGreaterThan(0);
-      expect(exercise.animation.frames).toHaveLength(3);
+      expect(exercise.animation.frames.length).toBeGreaterThanOrEqual(2);
       expect(exercise.animation.frames.every((frame) => frame.endsWith(".png"))).toBe(true);
-      expect(exercise.animation.sequence).toEqual([0, 1, 2, 1]);
+      expect(exercise.animation.sequence.every((step) => step < exercise.animation.frames.length)).toBe(
+        true,
+      );
 
       for (const frame of exercise.animation.frames) {
         const file = resolve("public", frame.replace(/^\//, ""));
         expect(existsSync(file)).toBe(true);
       }
     }
+  });
+
+  it("keeps the four new desk stretches and a clean two-frame calf raise", () => {
+    const byId = Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise]));
+    expect(byId["chest-front-shoulder-stretch"]?.nameDe).toBe("Schulter- & Brustöffnung");
+    expect(byId["overhead-reach"]?.nameDe).toBe("Nach oben strecken");
+    expect(byId["back-pec-stretch"]?.nameDe).toBe("Schulter- & Rückenöffnung");
+    expect(byId["ankle-circles"]?.nameDe).toBe("Fußkreisen");
+    expect(byId["side-wrist-stretch"]?.nameDe).toBe("Handgelenk-Dehnung");
+    expect(byId["standing-calf-raise"]?.animation.frames).toEqual([
+      "/flow/1373/frame-00.png",
+      "/flow/1373/frame-01.png",
+    ]);
+    expect(byId["standing-calf-raise"]?.animation.sequence).toEqual([0, 1]);
   });
 });

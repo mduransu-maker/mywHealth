@@ -11,6 +11,7 @@ import {
 } from "../app/widgetLayout";
 import type { AppSettings } from "../data/settings";
 import type { Exercise } from "../data/types";
+import type { MovementBalance, OrbBalanceView } from "../engine/dailyProgress";
 import type { SessionState } from "../engine/sessionEngine";
 import {
   currentExercise,
@@ -30,10 +31,14 @@ interface DeskWidgetProps {
   session: SessionState;
   now: number;
   previewExercise: Exercise;
+  exercises: readonly Exercise[];
   settings: AppSettings;
   pausedToday: boolean;
   autostartEnabled: boolean;
   settingsOpen: boolean;
+  balance: MovementBalance;
+  balanceView: OrbBalanceView;
+  onToggleBalance: () => void;
   onToggleSettings: () => void;
   onSettingsChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
@@ -52,10 +57,14 @@ export function DeskWidget({
   session,
   now,
   previewExercise,
+  exercises,
   settings,
   pausedToday,
   autostartEnabled,
   settingsOpen,
+  balance,
+  balanceView,
+  onToggleBalance,
   onToggleSettings,
   onSettingsChange,
   onPauseToday,
@@ -69,6 +78,7 @@ export function DeskWidget({
   onHide,
 }: DeskWidgetProps) {
   const [hovered, setHovered] = useState(false);
+  const [exerciseManagerOpen, setExerciseManagerOpen] = useState(false);
   const collapseTimerRef = useRef<number | null>(null);
   const showPlayer = session.status === "running" || session.status === "paused";
   const exercise = currentExercise(session) ?? previewExercise;
@@ -80,13 +90,22 @@ export function DeskWidget({
     settingsOpen,
     hovered,
     mode: settings.mode,
+    windowSize: settings.windowSize,
+    balanceOpen: balanceView === "balance" && (session.status === "idle" || session.status === "stopped"),
+    exerciseManagerOpen: settingsOpen && exerciseManagerOpen,
   });
   const [chromeLayout, setChromeLayout] = useState<WidgetLayout>(layout);
-  const windowHeightRef = useRef(layout.height);
+  const windowSizeRef = useRef({ width: layout.width, height: layout.height });
   const resizeGenerationRef = useRef(0);
   const shrinkTimerRef = useRef<number | null>(null);
   const expandFrameRef = useRef<number | null>(null);
   const mountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!settingsOpen) {
+      setExerciseManagerOpen(false);
+    }
+  }, [settingsOpen]);
 
   useEffect(() => {
     const clearPendingResize = () => {
@@ -106,18 +125,23 @@ export function DeskWidget({
     if (!mountedRef.current) {
       mountedRef.current = true;
       setChromeLayout(layout);
-      windowHeightRef.current = layout.height;
+      windowSizeRef.current = { width: layout.width, height: layout.height };
       void applyWindowLayout(platform, layout);
       return clearPendingResize;
     }
 
-    const phase = windowResizePhase(windowHeightRef.current, layout.height);
+    const phase = windowResizePhase(
+      windowSizeRef.current.height,
+      layout.height,
+      windowSizeRef.current.width,
+      layout.width,
+    );
     if (phase === "immediate") {
       void applyWindowLayout(platform, layout).then(() => {
         if (generation !== resizeGenerationRef.current) {
           return;
         }
-        windowHeightRef.current = layout.height;
+        windowSizeRef.current = { width: layout.width, height: layout.height };
         expandFrameRef.current = window.requestAnimationFrame(() => {
           if (generation !== resizeGenerationRef.current) {
             return;
@@ -136,7 +160,7 @@ export function DeskWidget({
         if (generation !== resizeGenerationRef.current) {
           return;
         }
-        windowHeightRef.current = layout.height;
+        windowSizeRef.current = { width: layout.width, height: layout.height };
       });
     }, WINDOW_SHRINK_DELAY_MS);
 
@@ -145,6 +169,7 @@ export function DeskWidget({
     layout.chrome,
     layout.height,
     layout.name,
+    layout.scale,
     layout.showSessionControls,
     layout.width,
     platform,
@@ -184,7 +209,12 @@ export function DeskWidget({
       className={`desk-widget ${showPlayer ? "is-running" : "is-idle"} is-${chromeLayout.chrome}`}
       data-layout={chromeLayout.name}
       data-chrome={chromeLayout.chrome}
-      style={{ ["--widget-height" as string]: `${chromeLayout.height}px` }}
+      data-size={settings.windowSize}
+      style={{
+        ["--widget-height" as string]: `${chromeLayout.height}px`,
+        ["--widget-width" as string]: `${chromeLayout.width}px`,
+        ["--widget-scale" as string]: String(chromeLayout.scale),
+      }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -197,9 +227,12 @@ export function DeskWidget({
 
       {settingsOpen && canOpenSettings ? (
         <SettingsSheet
+          exercises={exercises}
           settings={settings}
           pausedToday={pausedToday}
           autostartEnabled={autostartEnabled}
+          exerciseManagerOpen={exerciseManagerOpen}
+          onExerciseManagerOpen={setExerciseManagerOpen}
           onChange={onSettingsChange}
           onPauseToday={onPauseToday}
           onAutostartChange={onAutostartChange}
@@ -224,7 +257,13 @@ export function DeskWidget({
           </div>
         </div>
       ) : (
-        <IdleState settings={settings} pausedToday={pausedToday} />
+        <IdleState
+          settings={settings}
+          pausedToday={pausedToday}
+          balance={balance}
+          balanceView={balanceView}
+          onToggleBalance={onToggleBalance}
+        />
       )}
 
       {settingsOpen ? null : (

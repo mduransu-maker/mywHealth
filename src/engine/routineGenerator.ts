@@ -8,6 +8,7 @@ import type {
   Position,
   SpaceChoice,
 } from "../data/types";
+import type { DailyProgress } from "./dailyProgress";
 
 export interface RoutineFilter {
   mode: ExerciseMode;
@@ -22,6 +23,8 @@ export interface GenerateRoutineOptions {
   count: number;
   filter: RoutineFilter;
   rng?: () => number;
+  disabledExerciseIds?: readonly string[];
+  completedTodayIds?: readonly string[];
 }
 
 export const DESK_ROUTINE_FILTER: RoutineFilter = {
@@ -131,22 +134,64 @@ function rotateAwayFromRepeat(batch: Exercise[], previousId: string | null): Exe
   return next;
 }
 
+function fairRound(
+  pool: readonly Exercise[],
+  completedToday: ReadonlySet<string>,
+  usedThisRound: ReadonlySet<string>,
+  rng: () => number,
+): Exercise[] {
+  const remainingUndone = pool.filter(
+    (exercise) => !completedToday.has(exercise.id) && !usedThisRound.has(exercise.id),
+  );
+  if (remainingUndone.length > 0) {
+    const remainingDone = pool.filter(
+      (exercise) => completedToday.has(exercise.id) && !usedThisRound.has(exercise.id),
+    );
+    return [...shuffle(remainingUndone, rng), ...shuffle(remainingDone, rng)];
+  }
+
+  const unused = pool.filter((exercise) => !usedThisRound.has(exercise.id));
+  if (unused.length > 0) {
+    return shuffle(unused, rng);
+  }
+
+  return shuffle(pool, rng);
+}
+
 export function generateRoutine(
   exercises: readonly Exercise[],
   options: GenerateRoutineOptions,
 ): Exercise[] {
-  const pool = filterExercises(exercises, options.filter);
+  const disabled = new Set(options.disabledExerciseIds ?? []);
+  const pool = filterExercises(exercises, options.filter).filter(
+    (exercise) => !disabled.has(exercise.id),
+  );
   if (pool.length === 0) {
     throw new Error("Keine passenden Übungen für diese Routine gefunden.");
   }
 
   const rng = options.rng ?? Math.random;
+  const completedToday = new Set(options.completedTodayIds ?? []);
   const routine: Exercise[] = [];
+  let usedThisRound = new Set<string>();
+  let guard = 0;
 
   while (routine.length < options.count) {
-    const previousId = routine.at(-1)?.id ?? null;
-    const batch = rotateAwayFromRepeat(shuffle(pool, rng), previousId);
+    guard += 1;
+    if (guard > options.count * 8) {
+      throw new Error("Die Routine konnte nicht fair zusammengestellt werden.");
+    }
+    if (usedThisRound.size >= pool.length) {
+      usedThisRound = new Set();
+    }
 
+    const previousId = routine.at(-1)?.id ?? null;
+    const batch = rotateAwayFromRepeat(
+      fairRound(pool, completedToday, usedThisRound, rng),
+      previousId,
+    );
+
+    let added = false;
     for (const exercise of batch) {
       if (routine.length >= options.count) {
         break;
@@ -156,6 +201,12 @@ export function generateRoutine(
         continue;
       }
       routine.push(exercise);
+      usedThisRound.add(exercise.id);
+      added = true;
+    }
+
+    if (!added) {
+      usedThisRound = new Set();
     }
   }
 
@@ -179,10 +230,13 @@ export function generateModeRoutine(
   settings: AppSettings,
   count: number,
   rng?: () => number,
+  daily?: DailyProgress,
 ): Exercise[] {
   return generateRoutine(exercises, {
     count,
     filter: filterForSettings(settings),
     rng,
+    disabledExerciseIds: settings.disabledExerciseIds,
+    completedTodayIds: daily?.completedExerciseIds,
   });
 }

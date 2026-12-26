@@ -332,13 +332,10 @@
       "sourceId": "1373",
       "frames": [
         "/flow/1373/frame-00.png",
-        "/flow/1373/frame-01.png",
-        "/flow/1373/frame-02.png"
+        "/flow/1373/frame-01.png"
       ],
       "sequence": [
         0,
-        1,
-        2,
         1
       ],
       "frameDurationMs": 1100
@@ -721,6 +718,183 @@
         "/flow/3132/frame-00.png",
         "/flow/3132/frame-01.png",
         "/flow/3132/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "chest-front-shoulder-stretch",
+    "name": "Chest and Front of Shoulder Stretch",
+    "nameDe": "Schulter- & Brustöffnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "chest_mobility",
+    "primaryTargets": [
+      "chest"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body",
+      "mobility"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arm an Wand oder Rahmen, Brust sanft öffnen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1271",
+      "frames": [
+        "/flow/1271/frame-00.png",
+        "/flow/1271/frame-01.png",
+        "/flow/1271/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "overhead-reach",
+    "name": "Posterior Step to Overhead Reach",
+    "nameDe": "Nach oben strecken",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "overhead_mobility",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "core"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "full_body",
+      "mobility"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arme lang nach oben strecken, ruhig atmen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1687",
+      "frames": [
+        "/flow/1687/frame-00.png",
+        "/flow/1687/frame-01.png",
+        "/flow/1687/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "back-pec-stretch",
+    "name": "Back Pec Stretch",
+    "nameDe": "Schulter- & Rückenöffnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "shoulder_mobility",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "chest",
+      "upper_back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body",
+      "mobility"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hände verschränken, Schultern locker öffnen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1405",
+      "frames": [
+        "/flow/1405/frame-00.png",
+        "/flow/1405/frame-01.png",
+        "/flow/1405/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "ankle-circles",
+    "name": "Ankle Circles",
+    "nameDe": "Fußkreisen",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "ankle_mobility",
+    "primaryTargets": [
+      "ankles"
+    ],
+    "secondaryTargets": [
+      "calves"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "lower_body",
+      "mobility"
+    ],
+    "durationSeconds": 30,
+    "cue": "Fußgelenk ruhig in beide Richtungen kreisen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1368",
+      "frames": [
+        "/flow/1368/frame-00.png",
+        "/flow/1368/frame-01.png",
+        "/flow/1368/frame-02.png"
       ],
       "sequence": [
         0,

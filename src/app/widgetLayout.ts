@@ -1,3 +1,5 @@
+import type { WindowSizePreset } from "./windowSize";
+import { scaleWindowHeight, windowSizeMetrics } from "./windowSize";
 import type { ExerciseMode } from "../data/types";
 import type { SessionStatus } from "../engine/sessionEngine";
 import type { PlatformAdapter } from "../platform/types";
@@ -9,27 +11,34 @@ export const WINDOW_SHRINK_DELAY_MS = 280;
 
 export const WINDOW_HEIGHT = {
   idle: 348,
+  idleBalance: 428,
   completed: 300,
   runningCollapsed: 372,
   runningExpanded: 472,
-  settingsDesk: 504,
-  settingsTraining: 530,
+  settingsDesk: 648,
+  settingsTraining: 672,
+  settingsExercises: 640,
 } as const;
 
 export type WidgetChrome = "collapsed" | "expanded";
 export type WidgetLayoutName =
   | "idle"
+  | "idle-balance"
   | "completed"
   | "running-collapsed"
   | "running-expanded"
   | "settings-desk"
-  | "settings-training";
+  | "settings-training"
+  | "settings-exercises";
 
 export interface WidgetLayoutInput {
   status: SessionStatus;
   settingsOpen: boolean;
   hovered: boolean;
   mode: ExerciseMode;
+  windowSize?: WindowSizePreset;
+  balanceOpen?: boolean;
+  exerciseManagerOpen?: boolean;
 }
 
 export interface WidgetLayout {
@@ -37,6 +46,7 @@ export interface WidgetLayout {
   chrome: WidgetChrome;
   width: number;
   height: number;
+  scale: number;
   showSessionControls: boolean;
 }
 
@@ -48,14 +58,35 @@ export function shouldCollapseRunningControls(
   return status === "running" && !settingsOpen && !hovered;
 }
 
+function layoutSize(
+  preset: WindowSizePreset,
+  height: number,
+): Pick<WidgetLayout, "width" | "height" | "scale"> {
+  const metrics = windowSizeMetrics(preset);
+  return {
+    width: metrics.width,
+    height: scaleWindowHeight(height, preset),
+    scale: metrics.scale,
+  };
+}
+
 export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
+  const preset = input.windowSize ?? "normal";
+
   if (input.settingsOpen) {
+    if (input.exerciseManagerOpen) {
+      return {
+        name: "settings-exercises",
+        chrome: "expanded",
+        ...layoutSize(preset, WINDOW_HEIGHT.settingsExercises),
+        showSessionControls: false,
+      };
+    }
     const training = input.mode === "training";
     return {
       name: training ? "settings-training" : "settings-desk",
       chrome: "expanded",
-      width: WINDOW_WIDTH,
-      height: training ? WINDOW_HEIGHT.settingsTraining : WINDOW_HEIGHT.settingsDesk,
+      ...layoutSize(preset, training ? WINDOW_HEIGHT.settingsTraining : WINDOW_HEIGHT.settingsDesk),
       showSessionControls: false,
     };
   }
@@ -64,18 +95,17 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
     return {
       name: "completed",
       chrome: "expanded",
-      width: WINDOW_WIDTH,
-      height: WINDOW_HEIGHT.completed,
+      ...layoutSize(preset, WINDOW_HEIGHT.completed),
       showSessionControls: false,
     };
   }
 
   if (input.status === "idle" || input.status === "stopped") {
+    const balanceOpen = Boolean(input.balanceOpen);
     return {
-      name: "idle",
+      name: balanceOpen ? "idle-balance" : "idle",
       chrome: "expanded",
-      width: WINDOW_WIDTH,
-      height: WINDOW_HEIGHT.idle,
+      ...layoutSize(preset, balanceOpen ? WINDOW_HEIGHT.idleBalance : WINDOW_HEIGHT.idle),
       showSessionControls: true,
     };
   }
@@ -84,8 +114,10 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
   return {
     name: collapsed ? "running-collapsed" : "running-expanded",
     chrome: collapsed ? "collapsed" : "expanded",
-    width: WINDOW_WIDTH,
-    height: collapsed ? WINDOW_HEIGHT.runningCollapsed : WINDOW_HEIGHT.runningExpanded,
+    ...layoutSize(
+      preset,
+      collapsed ? WINDOW_HEIGHT.runningCollapsed : WINDOW_HEIGHT.runningExpanded,
+    ),
     showSessionControls: !collapsed,
   };
 }
@@ -93,8 +125,13 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
 export function windowResizePhase(
   currentHeight: number,
   nextHeight: number,
+  currentWidth = 0,
+  nextWidth = 0,
 ): "immediate" | "after-chrome" {
-  return nextHeight < currentHeight ? "after-chrome" : "immediate";
+  if (nextWidth > currentWidth || nextHeight > currentHeight) {
+    return "immediate";
+  }
+  return nextHeight < currentHeight || nextWidth < currentWidth ? "after-chrome" : "immediate";
 }
 
 export async function applyWindowLayout(
