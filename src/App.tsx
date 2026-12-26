@@ -301,6 +301,7 @@ export default function App() {
   return (
     <main className={platform.kind === "browser" ? "app-shell browser" : "app-shell"}>
       <DeskWidget
+        platform={platform}
         session={session}
         now={now}
         previewExercise={previewExercise}

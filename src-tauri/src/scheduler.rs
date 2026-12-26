@@ -105,10 +105,7 @@ pub fn spawn_break_loop(app: AppHandle) {
 
         if should_emit {
             let _ = app.emit("break-due", ());
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            crate::present_overlay_window(&app);
         }
     });
 }

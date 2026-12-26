@@ -71,7 +71,8 @@ html.is-tauri .app-shell {
 .hidden-shell {
   position: relative;
   width: min(360px, 100%);
-  min-height: 620px;
+  height: var(--widget-height, 348px);
+  min-height: var(--widget-height, 348px);
   display: flex;
   flex-direction: column;
   color: var(--text);
@@ -82,10 +83,11 @@ html.is-tauri .app-shell {
     0 24px 70px rgba(4, 8, 16, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  padding: 14px 16px 18px;
+  padding: 10px 14px 8px;
   overflow: hidden;
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
+  transition: height 220ms ease, min-height 220ms ease;
 }
 
 html.is-tauri .desk-widget,
@@ -93,6 +95,7 @@ html.is-tauri .hidden-shell {
   width: 100%;
   height: 100%;
   min-height: 100%;
+  transition: none;
   border-radius: 28px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
@@ -118,7 +121,7 @@ html.is-tauri .hidden-shell {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: 28px;
+  min-height: 26px;
   cursor: grab;
   user-select: none;
 }
@@ -202,17 +205,17 @@ html.is-tauri .hidden-shell {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px 8px 8px;
+  padding: 8px 8px 4px;
 }
 
 .idle-mark,
 .completion-mark {
-  width: 58px;
-  height: 58px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  margin-bottom: 18px;
+  margin-bottom: 10px;
   background: radial-gradient(circle at 30% 28%, rgba(190, 214, 255, 0.42), rgba(122, 162, 255, 0.08));
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -230,7 +233,7 @@ html.is-tauri .hidden-shell {
 .exercise-copy h1,
 .hidden-shell h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 620;
   letter-spacing: -0.03em;
 }
@@ -238,14 +241,15 @@ html.is-tauri .hidden-shell {
 .idle-state p,
 .exercise-copy p,
 .completion-state p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .exercise-stage {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   animation: rise-in 280ms ease;
 }
 
@@ -257,9 +261,9 @@ html.is-tauri .hidden-shell {
 
 .countdown-ring {
   position: relative;
-  width: 268px;
-  height: 268px;
-  margin: 8px auto 0;
+  width: 216px;
+  height: 216px;
+  margin: 2px auto 0;
 }
 
 .countdown-ring svg {
@@ -287,15 +291,15 @@ html.is-tauri .hidden-shell {
 
 .ring-core {
   position: absolute;
-  inset: 28px;
+  inset: 22px;
   display: grid;
   place-items: center;
 }
 
 .silhouette-player {
   position: relative;
-  width: 196px;
-  height: 196px;
+  width: 156px;
+  height: 156px;
 }
 
 .silhouette-frame {
@@ -308,9 +312,9 @@ html.is-tauri .hidden-shell {
 }
 
 .ring-time {
-  margin-top: 8px;
+  margin-top: 4px;
   text-align: center;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 620;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -318,17 +322,35 @@ html.is-tauri .hidden-shell {
 
 .exercise-copy {
   text-align: center;
-  padding: 8px 8px 0;
+  padding: 4px 8px 2px;
 }
 
 .exercise-copy h1 {
-  font-size: 22px;
+  font-size: 20px;
+}
+
+.controls-slot {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  overflow: visible;
+  max-height: 78px;
+  opacity: 1;
+  transition:
+    max-height 220ms ease,
+    opacity 180ms ease;
+}
+
+.controls-slot.is-collapsed {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .controls-wrap {
   position: relative;
   z-index: 2;
-  margin-top: auto;
 }
 
 .control-hint {
@@ -366,7 +388,7 @@ html.is-tauri .hidden-shell {
   justify-content: center;
   gap: 10px;
   margin-top: auto;
-  padding: 16px 0 12px;
+  padding: 8px 0 8px;
 }
 
 .controls-wrap .controls {
@@ -385,7 +407,7 @@ html.is-tauri .hidden-shell {
 .btn-primary {
   width: 100%;
   border-radius: 999px;
-  padding: 13px 18px;
+  padding: 11px 18px;
   background: rgba(244, 242, 237, 0.94);
   color: #141820;
   font-weight: 620;
@@ -403,8 +425,8 @@ html.is-tauri .hidden-shell {
 }
 
 .pill-button {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
@@ -449,13 +471,14 @@ html.is-tauri .hidden-shell {
 .settings-sheet {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px 2px 4px;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 8px 2px 2px;
   overflow: auto;
 }
 
 .setting-label {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -525,7 +548,7 @@ html.is-tauri .hidden-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 4px;
+  padding: 5px 4px;
   color: var(--text);
   font-size: 14px;
 }
@@ -563,6 +586,7 @@ html.is-tauri .hidden-shell {
 }
 
 .hidden-shell {
+  height: auto;
   min-height: auto;
   padding: 28px 22px 18px;
   text-align: center;
@@ -583,7 +607,9 @@ html.is-tauri .hidden-shell {
   .ring-value,
   .exercise-stage,
   .control-hint,
-  .toggle-row input::after {
+  .toggle-row input::after,
+  .desk-widget,
+  .controls-slot {
     transition: none;
     animation: none;
   }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
@@ -25,8 +25,12 @@ export function createTauriPlatform(): PlatformAdapter {
       await appWindow.hide();
     },
     async showWindow() {
-      await appWindow.show();
-      await appWindow.setFocus();
+      await invoke("show_overlay_window");
+    },
+    async setWindowSize(width, height) {
+      const position = await appWindow.outerPosition();
+      await appWindow.setSize(new LogicalSize(width, height));
+      await appWindow.setPosition(position);
     },
     async quitApp() {
       await invoke("quit_app");

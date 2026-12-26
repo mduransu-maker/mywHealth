@@ -9,6 +9,7 @@ export interface PlatformAdapter {
   kind: "tauri" | "browser";
   hideWindow(): Promise<void>;
   showWindow(): Promise<void>;
+  setWindowSize(width: number, height: number): Promise<void>;
   quitApp(): Promise<void>;
   startDragging(): Promise<void>;
   persist(key: string, value: string): Promise<void>;

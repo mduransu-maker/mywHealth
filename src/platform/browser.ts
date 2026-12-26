@@ -71,6 +71,9 @@ export function createBrowserPlatform(): PlatformAdapter {
     async showWindow() {
       emitHidden(false);
     },
+    async setWindowSize() {
+      // Browser preview resizes the widget with CSS instead of a native window.
+    },
     async quitApp() {
       emitHidden(true);
     },

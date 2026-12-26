@@ -1,4 +1,6 @@
 mod scheduler;
+#[cfg(target_os = "macos")]
+mod macos;
 
 use scheduler::{
     quit_app, scheduler_acknowledge, scheduler_arm, scheduler_pause_today, scheduler_resume_today,
@@ -8,39 +10,62 @@ use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Emitter, Manager, WindowEvent,
+    AppHandle, Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_autostart::MacosLauncher;
 
-fn show_main_window(app: &tauri::AppHandle) {
+pub(crate) fn present_overlay_window(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        if macos::show_panel(app) {
+            return;
+        }
+    }
+
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
-        let _ = window.set_focus();
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = window.set_focus();
+        }
     }
 }
 
-fn toggle_main_window(app: &tauri::AppHandle) {
+fn hide_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
+
+fn toggle_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         match window.is_visible() {
-            Ok(true) => {
-                let _ = window.hide();
-            }
+            Ok(true) => hide_main_window(app),
             _ => {
-                let _ = window.show();
-                let _ = window.set_focus();
+                present_overlay_window(app);
                 let _ = app.emit("tray-action", "show");
             }
         }
     }
 }
 
+#[tauri::command]
+fn show_overlay_window(app: AppHandle) {
+    present_overlay_window(&app);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
-        ))
+        ));
+
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_nspanel::init());
+
+    builder
         .manage(Mutex::new(SchedulerState::default()))
         .invoke_handler(tauri::generate_handler![
             scheduler_arm,
@@ -50,9 +75,13 @@ pub fn run() {
             scheduler_acknowledge,
             scheduler_set_session_active,
             scheduler_status,
+            show_overlay_window,
             quit_app
         ])
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            macos::configure_app(app)?;
+
             let open = MenuItem::with_id(app, "open", "MicroFit öffnen", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "open-settings", "Einstellungen", true, None::<&str>)?;
             let start = MenuItem::with_id(app, "start-break", "Pause starten", true, None::<&str>)?;
@@ -67,19 +96,19 @@ pub fn run() {
                 .tooltip("MicroFit")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => {
-                        show_main_window(app);
+                        present_overlay_window(app);
                         let _ = app.emit("tray-action", "show");
                     }
                     "open-settings" => {
-                        show_main_window(app);
+                        present_overlay_window(app);
                         let _ = app.emit("tray-action", "open-settings");
                     }
                     "start-break" => {
-                        show_main_window(app);
+                        present_overlay_window(app);
                         let _ = app.emit("tray-action", "start-break");
                     }
                     "pause-today" => {
-                        show_main_window(app);
+                        present_overlay_window(app);
                         let _ = app.emit("tray-action", "pause-today");
                     }
                     "quit" => {

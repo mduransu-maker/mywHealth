@@ -1,5 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { SilhouettePlayer } from "../animation/SilhouettePlayer";
 import { settingsAreAccessible } from "../app/uiFlow";
+import {
+  COLLAPSE_DELAY_MS,
+  applyWindowLayout,
+  resolveWidgetLayout,
+} from "../app/widgetLayout";
 import type { AppSettings } from "../data/settings";
 import type { Exercise } from "../data/types";
 import type { SessionState } from "../engine/sessionEngine";
@@ -8,6 +14,7 @@ import {
   getExerciseRemainingMs,
   getSessionProgress,
 } from "../engine/sessionEngine";
+import type { PlatformAdapter } from "../platform/types";
 import { Completion } from "./Completion";
 import { Controls } from "./Controls";
 import { CountdownRing } from "./CountdownRing";
@@ -16,6 +23,7 @@ import { IdleState } from "./IdleState";
 import { SettingsSheet } from "./SettingsSheet";
 
 interface DeskWidgetProps {
+  platform: PlatformAdapter;
   session: SessionState;
   now: number;
   previewExercise: Exercise;
@@ -37,6 +45,7 @@ interface DeskWidgetProps {
 }
 
 export function DeskWidget({
+  platform,
   session,
   now,
   previewExercise,
@@ -56,14 +65,61 @@ export function DeskWidget({
   onStop,
   onHide,
 }: DeskWidgetProps) {
+  const [hovered, setHovered] = useState(false);
+  const collapseTimerRef = useRef<number | null>(null);
   const showPlayer = session.status === "running" || session.status === "paused";
   const exercise = currentExercise(session) ?? previewExercise;
   const playing = session.status === "running";
   const counter = showPlayer && !settingsOpen ? `${session.index + 1} / ${session.routine.length}` : null;
   const canOpenSettings = settingsAreAccessible(session.status);
+  const layout = resolveWidgetLayout({
+    status: session.status,
+    settingsOpen,
+    hovered,
+    mode: settings.mode,
+  });
+
+  useEffect(() => {
+    void applyWindowLayout(platform, layout);
+  }, [layout.height, layout.width, platform]);
+
+  useEffect(() => {
+    return () => {
+      if (collapseTimerRef.current !== null) {
+        window.clearTimeout(collapseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearCollapseTimer = () => {
+    if (collapseTimerRef.current !== null) {
+      window.clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = null;
+    }
+  };
+
+  const handleMouseEnter = () => {
+    clearCollapseTimer();
+    setHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    clearCollapseTimer();
+    collapseTimerRef.current = window.setTimeout(() => {
+      setHovered(false);
+      collapseTimerRef.current = null;
+    }, COLLAPSE_DELAY_MS);
+  };
 
   return (
-    <article className={`desk-widget ${showPlayer ? "is-running" : "is-idle"}`}>
+    <article
+      className={`desk-widget ${showPlayer ? "is-running" : "is-idle"} is-${layout.chrome}`}
+      data-layout={layout.name}
+      data-chrome={layout.chrome}
+      style={{ ["--widget-height" as string]: `${layout.height}px` }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <Header
         counter={counter}
         settingsOpen={settingsOpen}
@@ -104,15 +160,17 @@ export function DeskWidget({
       )}
 
       {settingsOpen ? null : (
-        <Controls
-          status={session.status}
-          onStart={onStart}
-          onPause={onPause}
-          onResume={onResume}
-          onSkip={onSkip}
-          onSnooze={onSnooze}
-          onStop={onStop}
-        />
+        <div className={`controls-slot ${layout.showSessionControls ? "is-visible" : "is-collapsed"}`}>
+          <Controls
+            status={session.status}
+            onStart={onStart}
+            onPause={onPause}
+            onResume={onResume}
+            onSkip={onSkip}
+            onSnooze={onSnooze}
+            onStop={onStop}
+          />
+        </div>
       )}
 
       <div className="session-progress" aria-hidden={!showPlayer || settingsOpen}>
