@@ -1,0 +1,98 @@
+import { invoke } from "@tauri-apps/api/core";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { STORAGE_KEYS, storageKey } from "./storage";
+import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
+
+function isTrayAction(value: string): value is TrayAction {
+  return value === "start-break" || value === "pause-today" || value === "quit" || value === "show";
+}
+
+export function createTauriPlatform(): PlatformAdapter {
+  const appWindow = getCurrentWindow();
+
+  return {
+    kind: "tauri",
+    async hideWindow() {
+      await appWindow.hide();
+    },
+    async showWindow() {
+      await appWindow.show();
+      await appWindow.setFocus();
+    },
+    async quitApp() {
+      await invoke("quit_app");
+    },
+    async startDragging() {
+      await appWindow.startDragging();
+    },
+    async persist(key, value) {
+      localStorage.setItem(storageKey(key), value);
+    },
+    async load(key) {
+      return localStorage.getItem(storageKey(key));
+    },
+    async saveWindowPosition(position: WindowPosition) {
+      localStorage.setItem(storageKey(STORAGE_KEYS.windowPosition), JSON.stringify(position));
+    },
+    async restoreWindowPosition() {
+      const raw = localStorage.getItem(storageKey(STORAGE_KEYS.windowPosition));
+      if (!raw) {
+        return;
+      }
+      try {
+        const position = JSON.parse(raw) as WindowPosition;
+        await appWindow.setPosition(new PhysicalPosition(position.x, position.y));
+      } catch {
+        // Ignore invalid stored coordinates and keep the default placement.
+      }
+    },
+    async armBreakScheduler(intervalMs) {
+      await invoke("scheduler_arm", { intervalMs });
+    },
+    async snoozeBreak(delayMs) {
+      await invoke("scheduler_snooze", { delayMs });
+    },
+    async pauseBreaksToday() {
+      await invoke("scheduler_pause_today");
+    },
+    async isPausedToday() {
+      const snapshot = await invoke<{ pausedUntil: number | null }>("scheduler_status");
+      return snapshot.pausedUntil !== null && Date.now() < snapshot.pausedUntil;
+    },
+    async acknowledgeBreak() {
+      await invoke("scheduler_acknowledge");
+    },
+    async setSessionActive(active) {
+      await invoke("scheduler_set_session_active", { active });
+    },
+    async onTrayAction(handler) {
+      const unlisten = await listen<string>("tray-action", (event) => {
+        if (isTrayAction(event.payload)) {
+          handler(event.payload);
+        }
+      });
+      return unlisten;
+    },
+    async onBreakDue(handler) {
+      const unlisten = await listen("break-due", () => {
+        handler();
+      });
+      return unlisten;
+    },
+    async onWindowHidden(handler) {
+      handler(false);
+      return () => undefined;
+    },
+  };
+}
+
+export async function bindTauriWindowPersistence(platform: PlatformAdapter): Promise<() => void> {
+  const appWindow = getCurrentWindow();
+  await platform.restoreWindowPosition();
+  const unlisten = await appWindow.onMoved(({ payload }) => {
+    void platform.saveWindowPosition({ x: payload.x, y: payload.y });
+  });
+  return unlisten;
+}

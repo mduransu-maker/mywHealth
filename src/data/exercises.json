@@ -1,0 +1,1905 @@
+[
+  {
+    "id": "neck-side-stretch",
+    "name": "Neck Side Stretch",
+    "nameDe": "Nackenneigung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "neck_mobility",
+    "primaryTargets": [
+      "neck"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Kopf sanft zur Seite neigen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1403",
+      "frames": [
+        "/flow/1403/frame-00.png",
+        "/flow/1403/frame-01.png",
+        "/flow/1403/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "side-push-neck-stretch",
+    "name": "Side Push Neck Stretch",
+    "nameDe": "Nackendehnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "neck_mobility",
+    "primaryTargets": [
+      "neck"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Kopf neigen, Hand nur leicht führen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0716",
+      "frames": [
+        "/flow/0716/frame-00.png",
+        "/flow/0716/frame-01.png",
+        "/flow/0716/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "side-wrist-stretch",
+    "name": "Side Wrist Pull Stretch",
+    "nameDe": "Handgelenk-Dehnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "wrist_mobility",
+    "primaryTargets": [
+      "wrists"
+    ],
+    "secondaryTargets": [
+      "forearms"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arm strecken, Hand sanft heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0721",
+      "frames": [
+        "/flow/0721/frame-00.png",
+        "/flow/0721/frame-01.png",
+        "/flow/0721/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-lower-back-stretch",
+    "name": "Seated Lower Back Stretch",
+    "nameDe": "Sitzende Vorbeuge",
+    "mode": [
+      "desk"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "spinal_flexion",
+    "primaryTargets": [
+      "lower_back"
+    ],
+    "secondaryTargets": [
+      "hips"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht sitzen, aus der Hüfte vorbeugen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0690",
+      "frames": [
+        "/flow/0690/frame-00.png",
+        "/flow/0690/frame-01.png",
+        "/flow/0690/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "chair-leg-stretch",
+    "name": "Chair Leg Extended Stretch",
+    "nameDe": "Beinstreckung im Sitzen",
+    "mode": [
+      "desk"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "seated_mobility",
+    "primaryTargets": [
+      "hamstrings"
+    ],
+    "secondaryTargets": [
+      "calves"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ein Bein strecken, Ferse unten lassen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1548",
+      "frames": [
+        "/flow/1548/frame-00.png",
+        "/flow/1548/frame-01.png",
+        "/flow/1548/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dynamic-chest-stretch",
+    "name": "Dynamic Chest Stretch",
+    "nameDe": "Brustöffnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "chest_mobility",
+    "primaryTargets": [
+      "chest"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arme öffnen und vor der Brust kreuzen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1167",
+      "frames": [
+        "/flow/1167/frame-00.png",
+        "/flow/1167/frame-01.png",
+        "/flow/1167/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "rear-deltoid-stretch",
+    "name": "Rear Deltoid Stretch",
+    "nameDe": "Schulterdehnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "shoulder_mobility",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "upper_back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arm vor der Brust sanft heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0669",
+      "frames": [
+        "/flow/0669/frame-00.png",
+        "/flow/0669/frame-01.png",
+        "/flow/0669/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Bodyweight Standing Calf Raise",
+    "nameDe": "Wadenheben",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "plantarflexion",
+    "primaryTargets": [
+      "calves"
+    ],
+    "secondaryTargets": [
+      "ankles"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Fersen ruhig anheben und absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1373",
+      "frames": [
+        "/flow/1373/frame-00.png",
+        "/flow/1373/frame-01.png",
+        "/flow/1373/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "wall-push-up",
+    "name": "Wall Push-up",
+    "nameDe": "Wandliegestütz",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "horizontal_push",
+    "primaryTargets": [
+      "chest"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hände an die Wand, langsam beugen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0659",
+      "frames": [
+        "/flow/0659/frame-00.png",
+        "/flow/0659/frame-01.png",
+        "/flow/0659/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "standing-lateral-stretch",
+    "name": "Standing Lateral Stretch",
+    "nameDe": "Seitneigung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lateral_flexion",
+    "primaryTargets": [
+      "obliques"
+    ],
+    "secondaryTargets": [
+      "back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arm über den Kopf, sanft zur Seite.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0794",
+      "frames": [
+        "/flow/0794/frame-00.png",
+        "/flow/0794/frame-01.png",
+        "/flow/0794/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "triceps-stretch",
+    "name": "Triceps Stretch",
+    "nameDe": "Trizepsdehnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "arm_mobility",
+    "primaryTargets": [
+      "triceps"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ellbogen hinter den Kopf, sanft ziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0817",
+      "frames": [
+        "/flow/0817/frame-00.png",
+        "/flow/0817/frame-01.png",
+        "/flow/0817/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-calf-stretch",
+    "name": "Seated Calf Stretch",
+    "nameDe": "Wadendehnung im Sitzen",
+    "mode": [
+      "desk"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "calf_mobility",
+    "primaryTargets": [
+      "calves"
+    ],
+    "secondaryTargets": [],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ferse absetzen, Fußspitze anziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1390",
+      "frames": [
+        "/flow/1390/frame-00.png",
+        "/flow/1390/frame-01.png",
+        "/flow/1390/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "side-bend",
+    "name": "45 Degree Side Bend",
+    "nameDe": "Seitbeuge",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lateral_flexion",
+    "primaryTargets": [
+      "obliques"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht stehen, Oberkörper seitlich neigen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0002",
+      "frames": [
+        "/flow/0002/frame-00.png",
+        "/flow/0002/frame-01.png",
+        "/flow/0002/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "standing-calf-stretch",
+    "name": "Standing Calf Stretch",
+    "nameDe": "Wadendehnung",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "calf_mobility",
+    "primaryTargets": [
+      "calves"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ferse am Boden, Hüfte nach vorn.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1398",
+      "frames": [
+        "/flow/1398/frame-00.png",
+        "/flow/1398/frame-01.png",
+        "/flow/1398/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-leg-raise",
+    "name": "Seated Leg Raise",
+    "nameDe": "Beinheben im Sitzen",
+    "mode": [
+      "desk"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "hip_flexion",
+    "primaryTargets": [
+      "hip_flexors"
+    ],
+    "secondaryTargets": [
+      "core"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "core",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht sitzen, ein Bein anheben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0689",
+      "frames": [
+        "/flow/0689/frame-00.png",
+        "/flow/0689/frame-01.png",
+        "/flow/0689/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "wall-march-sit",
+    "name": "March Sit Wall",
+    "nameDe": "Wandsitz-Marsch",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "wall_sit",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "core"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Rücken an der Wand, Knie abwechselnd heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0624",
+      "frames": [
+        "/flow/0624/frame-00.png",
+        "/flow/0624/frame-01.png",
+        "/flow/0624/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "supported-squat",
+    "name": "Supported Squat",
+    "nameDe": "Unterstützte Kniebeuge",
+    "mode": [
+      "desk",
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "lower_body",
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Festhalten, Hüfte ruhig absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "3132",
+      "frames": [
+        "/flow/3132/frame-00.png",
+        "/flow/3132/frame-01.png",
+        "/flow/3132/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "squat-overhead-reach",
+    "name": "Squat to Overhead Reach",
+    "nameDe": "Kniebeuge mit Hochstrecken",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "full_body",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "In die Hocke, dann Arme hochstrecken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1685",
+      "frames": [
+        "/flow/1685/frame-00.png",
+        "/flow/1685/frame-01.png",
+        "/flow/1685/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "split-squat",
+    "name": "Split Squat",
+    "nameDe": "Split Squat",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lunge",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Großer Schritt, hinteres Knie senken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "2368",
+      "frames": [
+        "/flow/2368/frame-00.png",
+        "/flow/2368/frame-01.png",
+        "/flow/2368/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "forward-lunge",
+    "name": "Forward Lunge",
+    "nameDe": "Ausfallschritt",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lunge",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Nach vorn steigen, Knie ruhig beugen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "3470",
+      "frames": [
+        "/flow/3470/frame-00.png",
+        "/flow/3470/frame-01.png",
+        "/flow/3470/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "curtsey-squat",
+    "name": "Curtsey Squat",
+    "nameDe": "Curtsey-Kniebeuge",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "quads"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ein Bein nach hinten kreuzen, absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "3769",
+      "frames": [
+        "/flow/3769/frame-00.png",
+        "/flow/3769/frame-01.png",
+        "/flow/3769/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dead-bug",
+    "name": "Dead Bug",
+    "nameDe": "Dead Bug",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "core_stability",
+    "primaryTargets": [
+      "core"
+    ],
+    "secondaryTargets": [],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Rücken am Boden, Arm und Bein strecken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0276",
+      "frames": [
+        "/flow/0276/frame-00.png",
+        "/flow/0276/frame-01.png",
+        "/flow/0276/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "glute-bridge",
+    "name": "Low Glute Bridge",
+    "nameDe": "Gesäßbrücke",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "hip_extension",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "hamstrings"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "lower_body",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hüfte anheben, Gesäß sanft anspannen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "3013",
+      "frames": [
+        "/flow/3013/frame-00.png",
+        "/flow/3013/frame-01.png",
+        "/flow/3013/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "push-up",
+    "name": "Push-up",
+    "nameDe": "Liegestütz",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "horizontal_push",
+    "primaryTargets": [
+      "chest"
+    ],
+    "secondaryTargets": [
+      "triceps"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Körper gerade halten, Brust senken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0662",
+      "frames": [
+        "/flow/0662/frame-00.png",
+        "/flow/0662/frame-01.png",
+        "/flow/0662/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "incline-push-up",
+    "name": "Incline Push-up",
+    "nameDe": "Schräger Liegestütz",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "horizontal_push",
+    "primaryTargets": [
+      "chest"
+    ],
+    "secondaryTargets": [
+      "shoulders"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hände erhöht, Körper gerade beugen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0493",
+      "frames": [
+        "/flow/0493/frame-00.png",
+        "/flow/0493/frame-01.png",
+        "/flow/0493/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-squat",
+    "name": "Band Squat",
+    "nameDe": "Band-Kniebeuge",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body",
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band halten, Hüfte ruhig absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1004",
+      "frames": [
+        "/flow/1004/frame-00.png",
+        "/flow/1004/frame-01.png",
+        "/flow/1004/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-reverse-fly",
+    "name": "Band Reverse Fly",
+    "nameDe": "Band Reverse Fly",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "horizontal_pull",
+    "primaryTargets": [
+      "rear_delts"
+    ],
+    "secondaryTargets": [
+      "upper_back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arme öffnen, Schulterblätter zusammen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0993",
+      "frames": [
+        "/flow/0993/frame-00.png",
+        "/flow/0993/frame-01.png",
+        "/flow/0993/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-rear-delt-row",
+    "name": "Band Rear Delt Row",
+    "nameDe": "Bandzug hintere Schulter",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "horizontal_pull",
+    "primaryTargets": [
+      "rear_delts"
+    ],
+    "secondaryTargets": [
+      "upper_back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band auseinanderziehen, Ellbogen hoch.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1022",
+      "frames": [
+        "/flow/1022/frame-00.png",
+        "/flow/1022/frame-01.png",
+        "/flow/1022/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-shoulder-press",
+    "name": "Band Shoulder Press",
+    "nameDe": "Band-Schulterdrücken",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "vertical_push",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "triceps"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band unter den Füßen, Arme hochdrücken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0997",
+      "frames": [
+        "/flow/0997/frame-00.png",
+        "/flow/0997/frame-01.png",
+        "/flow/0997/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-y-raise",
+    "name": "Band Y-Raise",
+    "nameDe": "Band Y-Raise",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "raise",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "upper_back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Arme schräg nach oben führen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1017",
+      "frames": [
+        "/flow/1017/frame-00.png",
+        "/flow/1017/frame-01.png",
+        "/flow/1017/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-squat-row",
+    "name": "Band Squat Row",
+    "nameDe": "Band-Kniebeuge mit Zug",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "squat_row",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "back"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Absenken und das Band heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1003",
+      "frames": [
+        "/flow/1003/frame-00.png",
+        "/flow/1003/frame-01.png",
+        "/flow/1003/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-calf-raise",
+    "name": "Band Calf Raise",
+    "nameDe": "Band-Wadenheben",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "plantarflexion",
+    "primaryTargets": [
+      "calves"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band unter den Füßen, Fersen heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1369",
+      "frames": [
+        "/flow/1369/frame-00.png",
+        "/flow/1369/frame-01.png",
+        "/flow/1369/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-wrist-curl",
+    "name": "Band Wrist Curl",
+    "nameDe": "Band-Handgelenkcurl",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "wrist_flexion",
+    "primaryTargets": [
+      "forearms"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Unterarme ruhig, Handgelenke beugen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1016",
+      "frames": [
+        "/flow/1016/frame-00.png",
+        "/flow/1016/frame-01.png",
+        "/flow/1016/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "band-front-raise",
+    "name": "Band Front Raise",
+    "nameDe": "Band-Frontheben",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "raise",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band halten, Arme nach vorn heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0977",
+      "frames": [
+        "/flow/0977/frame-00.png",
+        "/flow/0977/frame-01.png",
+        "/flow/0977/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "monster-walk",
+    "name": "Monster Walk",
+    "nameDe": "Monster Walk",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "movementPattern": "lateral_walk",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "hips"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Band an den Knöcheln, seitlich gehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0628",
+      "frames": [
+        "/flow/0628/frame-00.png",
+        "/flow/0628/frame-01.png",
+        "/flow/0628/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Dumbbell Goblet Squat",
+    "nameDe": "Goblet Squat",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body",
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Gewicht vor der Brust, ruhig absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1760",
+      "frames": [
+        "/flow/1760/frame-00.png",
+        "/flow/1760/frame-01.png",
+        "/flow/1760/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-row",
+    "name": "Dumbbell Bent Over Row",
+    "nameDe": "Vorgebeugtes Rudern",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "horizontal_pull",
+    "primaryTargets": [
+      "back"
+    ],
+    "secondaryTargets": [
+      "biceps"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Oberkörper neigen, Gewichte heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0293",
+      "frames": [
+        "/flow/0293/frame-00.png",
+        "/flow/0293/frame-01.png",
+        "/flow/0293/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-one-arm-row",
+    "name": "Dumbbell One Arm Row",
+    "nameDe": "Einarmiges Rudern",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "horizontal_pull",
+    "primaryTargets": [
+      "back"
+    ],
+    "secondaryTargets": [
+      "biceps"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Eine Hand stützen, Gewicht heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0292",
+      "frames": [
+        "/flow/0292/frame-00.png",
+        "/flow/0292/frame-01.png",
+        "/flow/0292/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-rdl",
+    "name": "Dumbbell Romanian Deadlift",
+    "nameDe": "Rumänisches Kreuzheben",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "hinge",
+    "primaryTargets": [
+      "hamstrings"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body",
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hüfte nach hinten, Rücken lang.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1459",
+      "frames": [
+        "/flow/1459/frame-00.png",
+        "/flow/1459/frame-01.png",
+        "/flow/1459/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-curl",
+    "name": "Dumbbell Biceps Curl",
+    "nameDe": "Bizepscurl",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "elbow_flexion",
+    "primaryTargets": [
+      "biceps"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ellbogen nah am Körper, Gewichte heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0294",
+      "frames": [
+        "/flow/0294/frame-00.png",
+        "/flow/0294/frame-01.png",
+        "/flow/0294/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-calf-raise",
+    "name": "Dumbbell Calf Raise",
+    "nameDe": "Wadenheben mit Gewicht",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "plantarflexion",
+    "primaryTargets": [
+      "calves"
+    ],
+    "secondaryTargets": [],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Gewichte halten, Fersen ruhig heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0417",
+      "frames": [
+        "/flow/0417/frame-00.png",
+        "/flow/0417/frame-01.png",
+        "/flow/0417/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-shoulder-press",
+    "name": "Dumbbell Seated Shoulder Press",
+    "nameDe": "Schulterdrücken im Sitzen",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "vertical_push",
+    "primaryTargets": [
+      "shoulders"
+    ],
+    "secondaryTargets": [
+      "triceps"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "upper_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht sitzen, Gewichte hochdrücken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0405",
+      "frames": [
+        "/flow/0405/frame-00.png",
+        "/flow/0405/frame-01.png",
+        "/flow/0405/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-squat",
+    "name": "Dumbbell Squat",
+    "nameDe": "Kniebeuge mit Hanteln",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "squat",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body",
+      "full_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hanteln seitlich halten, absenken.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0413",
+      "frames": [
+        "/flow/0413/frame-00.png",
+        "/flow/0413/frame-01.png",
+        "/flow/0413/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-lunge",
+    "name": "Dumbbell Lunge",
+    "nameDe": "Ausfallschritt mit Hanteln",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "lunge",
+    "primaryTargets": [
+      "quads"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "medium",
+    "intensity": "moderate",
+    "focus": [
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hanteln halten, Schritt nach vorn.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0336",
+      "frames": [
+        "/flow/0336/frame-00.png",
+        "/flow/0336/frame-01.png",
+        "/flow/0336/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "dumbbell-deadlift",
+    "name": "Dumbbell Deadlift",
+    "nameDe": "Kreuzheben mit Hanteln",
+    "mode": [
+      "training"
+    ],
+    "equipment": [
+      "dumbbells"
+    ],
+    "movementPattern": "hinge",
+    "primaryTargets": [
+      "hamstrings"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "moderate",
+    "focus": [
+      "full_body",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Hüfte beugen, Gewichte nah am Körper.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "0300",
+      "frames": [
+        "/flow/0300/frame-00.png",
+        "/flow/0300/frame-01.png",
+        "/flow/0300/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  }
+]

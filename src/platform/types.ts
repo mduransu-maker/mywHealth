@@ -1,0 +1,27 @@
+export type TrayAction = "start-break" | "pause-today" | "quit" | "show";
+
+export interface WindowPosition {
+  x: number;
+  y: number;
+}
+
+export interface PlatformAdapter {
+  kind: "tauri" | "browser";
+  hideWindow(): Promise<void>;
+  showWindow(): Promise<void>;
+  quitApp(): Promise<void>;
+  startDragging(): Promise<void>;
+  persist(key: string, value: string): Promise<void>;
+  load(key: string): Promise<string | null>;
+  saveWindowPosition(position: WindowPosition): Promise<void>;
+  restoreWindowPosition(): Promise<void>;
+  armBreakScheduler(intervalMs: number): Promise<void>;
+  snoozeBreak(delayMs: number): Promise<void>;
+  pauseBreaksToday(): Promise<void>;
+  isPausedToday(): Promise<boolean>;
+  acknowledgeBreak(): Promise<void>;
+  setSessionActive(active: boolean): Promise<void>;
+  onTrayAction(handler: (action: TrayAction) => void): Promise<() => void>;
+  onBreakDue(handler: () => void): Promise<() => void>;
+  onWindowHidden(handler: (hidden: boolean) => void): Promise<() => void>;
+}
