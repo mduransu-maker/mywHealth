@@ -8,12 +8,23 @@ describe("settings", () => {
     const settings = normalizeSettings({ mode: "nope", desk: { intervalMinutes: 12 } });
     expect(settings.mode).toBe("desk");
     expect(settings.appearance).toBe("system");
+    expect(settings.windowSize).toBe("normal");
+    expect(settings.disabledExerciseIds).toEqual([]);
     expect(settings.desk.intervalMinutes).toBe(DEFAULT_SETTINGS.desk.intervalMinutes);
   });
 
   it("defaults training to no equipment and full-body focus", () => {
     expect(DEFAULT_SETTINGS.training.equipment).toBe("none");
     expect(DEFAULT_SETTINGS.training.focus).toBe("full_body");
+  });
+
+  it("persists window size presets and disabled exercise ids", () => {
+    expect(normalizeSettings({ windowSize: "small" }).windowSize).toBe("small");
+    expect(normalizeSettings({ windowSize: "large" }).windowSize).toBe("large");
+    expect(normalizeSettings({ windowSize: "huge" }).windowSize).toBe("normal");
+    expect(normalizeSettings({ disabledExerciseIds: ["ankle-circles", "ankle-circles", 3] }).disabledExerciseIds).toEqual([
+      "ankle-circles",
+    ]);
   });
 
   it("sizes a desk routine from duration and block length", () => {

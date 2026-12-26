@@ -1,6 +1,6 @@
 [package]
 name = "microfit"
-version = "0.1.0"
+version = "0.2.0"
 description = "MicroFit Desk Mode"
 authors = ["MicroFit"]
 edition = "2021"

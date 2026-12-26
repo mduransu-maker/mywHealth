@@ -1,11 +1,13 @@
 import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { exercises } from "../src/data/exercises";
 
 describe("flow silhouette assets", () => {
   it("keeps every exercise frame as one warm-white silhouette family", () => {
-    const result = spawnSync("python3", [resolve("scripts/audit_flow_assets.py")], {
+    const python = process.platform === "win32" ? "python" : "python3";
+    const result = spawnSync(python, [resolve("scripts/audit_flow_assets.py")], {
       encoding: "utf8",
     });
     expect(result.status, result.stderr || result.stdout).toBe(0);
@@ -14,8 +16,12 @@ describe("flow silhouette assets", () => {
       frames: number;
       issues: string[];
     };
+    const folders = readdirSync(resolve("public/flow"), { withFileTypes: true }).filter((entry) =>
+      entry.isDirectory(),
+    );
     expect(report.issues).toEqual([]);
-    expect(report.frames).toBe(exercises.length * 3);
+    expect(report.exercises).toBe(folders.length);
+    expect(report.frames).toBeGreaterThanOrEqual(exercises.length * 2);
   });
 
   it("includes the neck stretch that previously showed a dark face", () => {

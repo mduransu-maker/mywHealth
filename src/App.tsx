@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  closeBalance,
+  closeSettings,
+  openBalanceFromIdle,
+  openBalanceFromSettings,
+  type BalanceOrigin,
+} from "./app/balanceNav";
+import {
   applyResolvedTheme,
   resolveAppearance,
   systemPrefersDark,
@@ -22,6 +29,17 @@ import {
   SETTINGS_STORAGE_KEY,
   type AppSettings,
 } from "./data/settings";
+import {
+  DAILY_PROGRESS_STORAGE_KEY,
+  emptyDailyProgress,
+  localDateKey,
+  movementBalance,
+  normalizeDailyProgress,
+  recordCompletedExercise,
+  recordCompletedSession,
+  type DailyProgress,
+} from "./engine/dailyProgress";
+import { enabledExercisesForSettings } from "./engine/exercisePrefs";
 import { generateModeRoutine } from "./engine/routineGenerator";
 import {
   createIdleSession,
@@ -48,21 +66,40 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pausedToday, setPausedToday] = useState(false);
   const [autostartEnabled, setAutostartEnabled] = useState(false);
+  const [dailyProgress, setDailyProgress] = useState<DailyProgress>(() => emptyDailyProgress());
+  const [balanceOrigin, setBalanceOrigin] = useState<BalanceOrigin | null>(null);
   const sessionRef = useRef(session);
   const settingsRef = useRef(settings);
   const pausedTodayRef = useRef(pausedToday);
+  const dailyRef = useRef(dailyProgress);
   const hideTimerRef = useRef<number | null>(null);
   const lastExerciseRef = useRef<string | null>(null);
+  const skipAdvanceRef = useRef(false);
+  const recordedIndexRef = useRef<number | null>(null);
+  const completionRecordedRef = useRef(false);
 
   sessionRef.current = session;
   settingsRef.current = settings;
   pausedTodayRef.current = pausedToday;
+  dailyRef.current = dailyProgress;
 
+  const enabledPreview = enabledExercisesForSettings(exercises, settings);
   const previewExercise =
-    exercises.find((exercise) => exercise.mode.includes(settings.mode)) ?? exercises[0];
+    enabledPreview[0] ??
+    exercises.find((exercise) => exercise.mode.includes(settings.mode)) ??
+    exercises[0];
   if (!previewExercise) {
     throw new Error("Übungsdatensatz ist leer.");
   }
+
+  const persistDaily = useCallback(
+    async (next: DailyProgress) => {
+      setDailyProgress(next);
+      dailyRef.current = next;
+      await platform.persist(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(next));
+    },
+    [platform],
+  );
 
   const persistSettings = useCallback(
     async (next: AppSettings) => {
@@ -75,11 +112,22 @@ export default function App() {
 
   const startBreak = useCallback(async () => {
     const currentSettings = settingsRef.current;
-    const routine = generateModeRoutine(exercises, currentSettings, routineLength(currentSettings));
+    const today = normalizeDailyProgress(dailyRef.current, localDateKey());
+    const routine = generateModeRoutine(
+      exercises,
+      currentSettings,
+      routineLength(currentSettings),
+      undefined,
+      today,
+    );
     const next = startSession(routine, Date.now(), blockDurationMs(currentSettings), currentSettings.mode);
     setSession(next);
     setSettingsOpen(false);
+    setBalanceOrigin(null);
     lastExerciseRef.current = routine[0]?.id ?? null;
+    recordedIndexRef.current = null;
+    skipAdvanceRef.current = false;
+    completionRecordedRef.current = false;
     playChime(currentSettings.desk.sound);
     await platform.setSessionActive(true);
     await platform.showWindow();
@@ -103,12 +151,14 @@ export default function App() {
   const openSettings = useCallback(() => {
     setSession((current) => pauseSessionForSettings(current, Date.now()));
     setSettingsOpen(true);
+    setBalanceOrigin(null);
   }, []);
 
   const toggleSettings = useCallback(() => {
     setSettingsOpen((open) => {
       if (!open) {
         setSession((current) => pauseSessionForSettings(current, Date.now()));
+        setBalanceOrigin(null);
         return true;
       }
       return false;
@@ -159,8 +209,13 @@ export default function App() {
     const setup = async () => {
       const stored = await platform.load(SETTINGS_STORAGE_KEY);
       const loaded = stored ? normalizeSettings(JSON.parse(stored)) : DEFAULT_SETTINGS;
+      const storedDaily = await platform.load(DAILY_PROGRESS_STORAGE_KEY);
+      const loadedDaily = storedDaily
+        ? normalizeDailyProgress(JSON.parse(storedDaily), localDateKey())
+        : emptyDailyProgress();
       if (!cancelled) {
         setSettings(loaded);
+        setDailyProgress(loadedDaily);
       }
       setPausedToday(await platform.isPausedToday());
       setAutostartEnabled(await platform.isAutostartEnabled());
@@ -250,11 +305,48 @@ export default function App() {
   }, [session.index, session.routine, session.status, settings.desk.sound]);
 
   useEffect(() => {
+    if (session.status !== "running" && session.status !== "paused" && session.status !== "completed") {
+      return;
+    }
+
+    const previousIndex = recordedIndexRef.current;
+    if (session.status === "completed") {
+      const last = session.routine[session.routine.length - 1];
+      if (last && !skipAdvanceRef.current && !completionRecordedRef.current) {
+        void persistDaily(recordCompletedExercise(dailyRef.current, last));
+      }
+      recordedIndexRef.current = session.routine.length - 1;
+      skipAdvanceRef.current = false;
+      return;
+    }
+
+    if (previousIndex === null) {
+      recordedIndexRef.current = session.index;
+      return;
+    }
+
+    if (session.index > previousIndex) {
+      if (!skipAdvanceRef.current) {
+        const finished = session.routine[previousIndex];
+        if (finished) {
+          void persistDaily(recordCompletedExercise(dailyRef.current, finished));
+        }
+      }
+      skipAdvanceRef.current = false;
+      recordedIndexRef.current = session.index;
+    }
+  }, [persistDaily, session.index, session.routine, session.status]);
+
+  useEffect(() => {
     if (session.status !== "completed") {
       return;
     }
 
     playChime(settingsRef.current.desk.sound);
+    if (!completionRecordedRef.current) {
+      completionRecordedRef.current = true;
+      void persistDaily(recordCompletedSession(dailyRef.current));
+    }
     void finishAndArm();
     hideTimerRef.current = window.setTimeout(() => {
       void platform.hideWindow();
@@ -267,14 +359,18 @@ export default function App() {
         window.clearTimeout(hideTimerRef.current);
       }
     };
-  }, [finishAndArm, platform, session.status]);
+  }, [finishAndArm, persistDaily, platform, session.status]);
 
   const handlePause = () => setSession((current) => pauseSession(current, Date.now()));
   const handleResume = () => setSession((current) => resumeSession(current, Date.now()));
-  const handleSkip = () => setSession((current) => skipExercise(current, Date.now()));
+  const handleSkip = () => {
+    skipAdvanceRef.current = true;
+    setSession((current) => skipExercise(current, Date.now()));
+  };
   const handleStop = () => {
     setSession(sessionAfterStop(sessionRef.current));
     setSettingsOpen(false);
+    setBalanceOrigin(null);
     void finishAndArm();
     if (shouldHideWindowAfterStop()) {
       void platform.hideWindow();
@@ -286,6 +382,7 @@ export default function App() {
     void platform.setSessionActive(false);
     void platform.snoozeBreak(SNOOZE_MS);
     setSettingsOpen(false);
+    setBalanceOrigin(null);
   };
   const handleAutostartChange = (enabled: boolean) => {
     setAutostartEnabled(enabled);
@@ -293,6 +390,9 @@ export default function App() {
       setAutostartEnabled(await platform.isAutostartEnabled());
     });
   };
+
+  const todayProgress = normalizeDailyProgress(dailyProgress, localDateKey());
+  const balance = movementBalance(todayProgress, enabledExercisesForSettings(exercises, settings));
 
   if (hidden && platform.kind === "browser") {
     return (
@@ -323,11 +423,37 @@ export default function App() {
         session={session}
         now={now}
         previewExercise={previewExercise}
+        exercises={exercises}
         settings={settings}
         pausedToday={pausedToday}
         autostartEnabled={autostartEnabled}
         settingsOpen={settingsOpen}
-        onToggleSettings={toggleSettings}
+        balanceOpen={balanceOrigin !== null}
+        balance={balance}
+        onOpenBalanceFromIdle={() => {
+          const next = openBalanceFromIdle();
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onOpenBalanceFromSettings={() => {
+          const next = openBalanceFromSettings();
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onCloseBalance={() => {
+          const next = closeBalance({ settingsOpen, balanceOrigin });
+          setSettingsOpen(next.settingsOpen);
+          setBalanceOrigin(next.balanceOrigin);
+        }}
+        onToggleSettings={() => {
+          if (settingsOpen || balanceOrigin) {
+            const next = closeSettings();
+            setSettingsOpen(next.settingsOpen);
+            setBalanceOrigin(next.balanceOrigin);
+            return;
+          }
+          toggleSettings();
+        }}
         onSettingsChange={(next) => void persistSettings(next)}
         onPauseToday={(paused) => void applyPausedToday(paused)}
         onAutostartChange={handleAutostartChange}

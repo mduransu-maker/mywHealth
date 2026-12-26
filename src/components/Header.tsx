@@ -1,7 +1,10 @@
 interface HeaderProps {
   counter: string | null;
   settingsOpen: boolean;
+  balanceOpen: boolean;
+  managerOpen: boolean;
   onToggleSettings: () => void;
+  onBack: () => void;
   onHide: () => void;
 }
 
@@ -26,16 +29,80 @@ function CloseIcon() {
   );
 }
 
-export function Header({ counter, settingsOpen, onToggleSettings, onHide }: HeaderProps) {
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+export function Header({
+  counter,
+  settingsOpen,
+  balanceOpen,
+  managerOpen,
+  onToggleSettings,
+  onBack,
+  onHide,
+}: HeaderProps) {
+  if (balanceOpen) {
+    return (
+      <header className="widget-header is-panel" data-tauri-drag-region>
+        <div className="header-leading">
+          <button type="button" className="icon-button" onClick={onBack} aria-label="Zurück">
+            <BackIcon />
+          </button>
+          <span className="header-title" data-tauri-drag-region>
+            Bewegungsbilanz
+          </span>
+        </div>
+        <button type="button" className="icon-button" onClick={onHide} aria-label="Fenster ausblenden">
+          <CloseIcon />
+        </button>
+      </header>
+    );
+  }
+
+  if (settingsOpen) {
+    return (
+      <header className="widget-header is-panel" data-tauri-drag-region>
+        <div className="header-leading">
+          {managerOpen ? (
+            <button type="button" className="icon-button" onClick={onBack} aria-label="Zurück">
+              <BackIcon />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="icon-button is-active"
+              onClick={onToggleSettings}
+              aria-label="Einstellungen"
+              aria-pressed="true"
+            >
+              <SliderIcon />
+            </button>
+          )}
+          <span className="header-title" data-tauri-drag-region>
+            {managerOpen ? "Übungen verwalten" : "Einstellungen"}
+          </span>
+        </div>
+        <button type="button" className="icon-button" onClick={onHide} aria-label="Fenster ausblenden">
+          <CloseIcon />
+        </button>
+      </header>
+    );
+  }
+
   return (
     <header className="widget-header" data-tauri-drag-region>
       <div className="header-leading">
         <button
           type="button"
-          className={`icon-button ${settingsOpen ? "is-active" : ""}`}
+          className="icon-button"
           onClick={onToggleSettings}
           aria-label="Einstellungen"
-          aria-pressed={settingsOpen}
+          aria-pressed="false"
         >
           <SliderIcon />
         </button>
@@ -47,11 +114,8 @@ export function Header({ counter, settingsOpen, onToggleSettings, onHide }: Head
             {counter}
           </span>
         ) : (
-          <span
-            className={`exercise-counter ${settingsOpen ? "" : "is-placeholder"}`}
-            data-tauri-drag-region
-          >
-            {settingsOpen ? "Einstellungen" : "MicroFit"}
+          <span className="exercise-counter is-placeholder" data-tauri-drag-region>
+            MicroFit
           </span>
         )}
         <button type="button" className="icon-button" onClick={onHide} aria-label="Fenster ausblenden">
