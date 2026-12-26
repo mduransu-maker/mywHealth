@@ -2,11 +2,18 @@ import { invoke } from "@tauri-apps/api/core";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { STORAGE_KEYS, storageKey } from "./storage";
 import type { PlatformAdapter, TrayAction, WindowPosition } from "./types";
 
 function isTrayAction(value: string): value is TrayAction {
-  return value === "start-break" || value === "pause-today" || value === "quit" || value === "show";
+  return (
+    value === "start-break" ||
+    value === "pause-today" ||
+    value === "quit" ||
+    value === "show" ||
+    value === "open-settings"
+  );
 }
 
 export function createTauriPlatform(): PlatformAdapter {
@@ -57,9 +64,22 @@ export function createTauriPlatform(): PlatformAdapter {
     async pauseBreaksToday() {
       await invoke("scheduler_pause_today");
     },
+    async resumeBreaksToday() {
+      await invoke("scheduler_resume_today");
+    },
     async isPausedToday() {
       const snapshot = await invoke<{ pausedUntil: number | null }>("scheduler_status");
       return snapshot.pausedUntil !== null && Date.now() < snapshot.pausedUntil;
+    },
+    async isAutostartEnabled() {
+      return isEnabled();
+    },
+    async setAutostartEnabled(enabled) {
+      if (enabled) {
+        await enable();
+      } else {
+        await disable();
+      }
     },
     async acknowledgeBreak() {
       await invoke("scheduler_acknowledge");

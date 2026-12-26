@@ -1,4 +1,4 @@
-export type TrayAction = "start-break" | "pause-today" | "quit" | "show";
+export type TrayAction = "start-break" | "pause-today" | "quit" | "show" | "open-settings";
 
 export interface WindowPosition {
   x: number;
@@ -18,7 +18,10 @@ export interface PlatformAdapter {
   armBreakScheduler(intervalMs: number): Promise<void>;
   snoozeBreak(delayMs: number): Promise<void>;
   pauseBreaksToday(): Promise<void>;
+  resumeBreaksToday(): Promise<void>;
   isPausedToday(): Promise<boolean>;
+  isAutostartEnabled(): Promise<boolean>;
+  setAutostartEnabled(enabled: boolean): Promise<void>;
   acknowledgeBreak(): Promise<void>;
   setSessionActive(active: boolean): Promise<void>;
   onTrayAction(handler: (action: TrayAction) => void): Promise<() => void>;

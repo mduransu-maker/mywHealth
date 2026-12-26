@@ -10,6 +10,11 @@ describe("settings", () => {
     expect(settings.desk.intervalMinutes).toBe(DEFAULT_SETTINGS.desk.intervalMinutes);
   });
 
+  it("defaults training to no equipment and full-body focus", () => {
+    expect(DEFAULT_SETTINGS.training.equipment).toBe("none");
+    expect(DEFAULT_SETTINGS.training.focus).toBe("full_body");
+  });
+
   it("sizes a desk routine from duration and block length", () => {
     expect(routineLength(DEFAULT_SETTINGS)).toBe(10);
     expect(

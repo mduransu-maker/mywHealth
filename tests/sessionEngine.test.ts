@@ -59,7 +59,7 @@ describe("session engine", () => {
   it("stops back to a cleared session and completes when time runs out", () => {
     const started = startSession(routine, 0);
     const stopped = stopSession(started);
-    expect(stopped.status).toBe("stopped");
+    expect(stopped.status).toBe("idle");
     expect(stopped.routine).toHaveLength(0);
 
     const completed = syncSession(started, 90_000);

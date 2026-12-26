@@ -146,6 +146,18 @@ pub fn scheduler_pause_today(
 }
 
 #[tauri::command]
+pub fn scheduler_resume_today(
+    state: tauri::State<'_, Mutex<SchedulerState>>,
+) -> Result<SchedulerSnapshot, String> {
+    let mut guard = state.lock().map_err(|err| err.to_string())?;
+    guard.paused_until = None;
+    if guard.next_break_at.is_none() {
+        guard.next_break_at = Some(now_ms() + guard.interval_ms);
+    }
+    Ok(guard.snapshot())
+}
+
+#[tauri::command]
 pub fn scheduler_acknowledge(
     state: tauri::State<'_, Mutex<SchedulerState>>,
 ) -> Result<SchedulerSnapshot, String> {

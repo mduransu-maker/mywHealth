@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 interface ControlsProps {
   status: "idle" | "running" | "paused" | "completed" | "stopped";
   onStart: () => void;
@@ -51,6 +53,8 @@ export function Controls({
   onSnooze,
   onStop,
 }: ControlsProps) {
+  const [hint, setHint] = useState<string | null>(null);
+
   if (status === "idle" || status === "stopped") {
     return (
       <div className="controls idle-controls">
@@ -66,25 +70,70 @@ export function Controls({
   }
 
   return (
-    <div className="controls">
-      {status === "paused" ? (
-        <button type="button" className="pill-button" onClick={onResume} aria-label="Weiter">
-          <PlayIcon />
+    <div className="controls-wrap">
+      <div className={`control-hint ${hint ? "is-visible" : ""}`} aria-hidden={!hint}>
+        {hint ?? "Pause"}
+      </div>
+      <div className="controls" onMouseLeave={() => setHint(null)}>
+        {status === "paused" ? (
+          <button
+            type="button"
+            className="pill-button"
+            onClick={onResume}
+            onMouseEnter={() => setHint("Weiter")}
+            onFocus={() => setHint("Weiter")}
+            onBlur={() => setHint(null)}
+            aria-label="Weiter"
+          >
+            <PlayIcon />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="pill-button"
+            onClick={onPause}
+            onMouseEnter={() => setHint("Pause")}
+            onFocus={() => setHint("Pause")}
+            onBlur={() => setHint(null)}
+            aria-label="Pause"
+          >
+            <PauseIcon />
+          </button>
+        )}
+        <button
+          type="button"
+          className="pill-button snooze-button"
+          onClick={onSnooze}
+          onMouseEnter={() => setHint("+5 Min verschieben")}
+          onFocus={() => setHint("+5 Min verschieben")}
+          onBlur={() => setHint(null)}
+          aria-label="+5 Min verschieben"
+        >
+          +5
         </button>
-      ) : (
-        <button type="button" className="pill-button" onClick={onPause} aria-label="Pause">
-          <PauseIcon />
+        <button
+          type="button"
+          className="pill-button"
+          onClick={onSkip}
+          onMouseEnter={() => setHint("Überspringen")}
+          onFocus={() => setHint("Überspringen")}
+          onBlur={() => setHint(null)}
+          aria-label="Überspringen"
+        >
+          <SkipIcon />
         </button>
-      )}
-      <button type="button" className="pill-button snooze-button" onClick={onSnooze} aria-label="5 Minuten später">
-        +5
-      </button>
-      <button type="button" className="pill-button" onClick={onSkip} aria-label="Überspringen">
-        <SkipIcon />
-      </button>
-      <button type="button" className="pill-button" onClick={onStop} aria-label="Beenden">
-        <StopIcon />
-      </button>
+        <button
+          type="button"
+          className="pill-button"
+          onClick={onStop}
+          onMouseEnter={() => setHint("Beenden")}
+          onFocus={() => setHint("Beenden")}
+          onBlur={() => setHint(null)}
+          aria-label="Beenden"
+        >
+          <StopIcon />
+        </button>
+      </div>
     </div>
   );
 }

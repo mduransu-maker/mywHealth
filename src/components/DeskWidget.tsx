@@ -1,4 +1,5 @@
 import { SilhouettePlayer } from "../animation/SilhouettePlayer";
+import { settingsAreAccessible } from "../app/uiFlow";
 import type { AppSettings } from "../data/settings";
 import type { Exercise } from "../data/types";
 import type { SessionState } from "../engine/sessionEngine";
@@ -20,10 +21,12 @@ interface DeskWidgetProps {
   previewExercise: Exercise;
   settings: AppSettings;
   pausedToday: boolean;
+  autostartEnabled: boolean;
   settingsOpen: boolean;
   onToggleSettings: () => void;
   onSettingsChange: (settings: AppSettings) => void;
   onPauseToday: (paused: boolean) => void;
+  onAutostartChange: (enabled: boolean) => void;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -39,10 +42,12 @@ export function DeskWidget({
   previewExercise,
   settings,
   pausedToday,
+  autostartEnabled,
   settingsOpen,
   onToggleSettings,
   onSettingsChange,
   onPauseToday,
+  onAutostartChange,
   onStart,
   onPause,
   onResume,
@@ -54,23 +59,26 @@ export function DeskWidget({
   const showPlayer = session.status === "running" || session.status === "paused";
   const exercise = currentExercise(session) ?? previewExercise;
   const playing = session.status === "running";
-  const counter = showPlayer ? `${session.index + 1} / ${session.routine.length}` : null;
+  const counter = showPlayer && !settingsOpen ? `${session.index + 1} / ${session.routine.length}` : null;
+  const canOpenSettings = settingsAreAccessible(session.status);
 
   return (
     <article className={`desk-widget ${showPlayer ? "is-running" : "is-idle"}`}>
       <Header
         counter={counter}
         settingsOpen={settingsOpen}
-        onToggleSettings={onToggleSettings}
+        onToggleSettings={canOpenSettings ? onToggleSettings : () => undefined}
         onHide={onHide}
       />
 
-      {settingsOpen && !showPlayer ? (
+      {settingsOpen && canOpenSettings ? (
         <SettingsSheet
           settings={settings}
           pausedToday={pausedToday}
+          autostartEnabled={autostartEnabled}
           onChange={onSettingsChange}
           onPauseToday={onPauseToday}
+          onAutostartChange={onAutostartChange}
         />
       ) : session.status === "completed" ? (
         <Completion />
@@ -95,17 +103,19 @@ export function DeskWidget({
         <IdleState settings={settings} pausedToday={pausedToday} />
       )}
 
-      <Controls
-        status={session.status}
-        onStart={onStart}
-        onPause={onPause}
-        onResume={onResume}
-        onSkip={onSkip}
-        onSnooze={onSnooze}
-        onStop={onStop}
-      />
+      {settingsOpen ? null : (
+        <Controls
+          status={session.status}
+          onStart={onStart}
+          onPause={onPause}
+          onResume={onResume}
+          onSkip={onSkip}
+          onSnooze={onSnooze}
+          onStop={onStop}
+        />
+      )}
 
-      <div className="session-progress" aria-hidden={!showPlayer}>
+      <div className="session-progress" aria-hidden={!showPlayer || settingsOpen}>
         <div
           className="session-progress-fill"
           style={{ width: `${getSessionProgress(session, now) * 100}%` }}

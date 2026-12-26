@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { playChime } from "./audio/chime";
+import {
+  nextPausedToday,
+  pauseSessionForSettings,
+  sessionAfterStop,
+  shouldHideWindowAfterStop,
+  trayActionEffect,
+} from "./app/uiFlow";
+import { playChime, unlockAudio } from "./audio/chime";
 import { DeskWidget } from "./components/DeskWidget";
 import { exercises } from "./data/exercises";
 import {
@@ -17,7 +24,6 @@ import {
   resumeSession,
   skipExercise,
   startSession,
-  stopSession,
   syncSession,
   type SessionState,
 } from "./engine/sessionEngine";
@@ -36,13 +42,16 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pausedToday, setPausedToday] = useState(false);
+  const [autostartEnabled, setAutostartEnabled] = useState(false);
   const sessionRef = useRef(session);
   const settingsRef = useRef(settings);
+  const pausedTodayRef = useRef(pausedToday);
   const hideTimerRef = useRef<number | null>(null);
   const lastExerciseRef = useRef<string | null>(null);
 
   sessionRef.current = session;
   settingsRef.current = settings;
+  pausedTodayRef.current = pausedToday;
 
   const previewExercise =
     exercises.find((exercise) => exercise.mode.includes(settings.mode)) ?? exercises[0];
@@ -86,6 +95,45 @@ export default function App() {
     setHidden(true);
   }, [platform]);
 
+  const openSettings = useCallback(() => {
+    setSession((current) => pauseSessionForSettings(current, Date.now()));
+    setSettingsOpen(true);
+  }, []);
+
+  const toggleSettings = useCallback(() => {
+    setSettingsOpen((open) => {
+      if (!open) {
+        setSession((current) => pauseSessionForSettings(current, Date.now()));
+        return true;
+      }
+      return false;
+    });
+  }, []);
+
+  const applyPausedToday = useCallback(
+    async (paused: boolean) => {
+      if (paused) {
+        await platform.pauseBreaksToday();
+      } else {
+        await platform.resumeBreaksToday();
+      }
+      setPausedToday(paused);
+    },
+    [platform],
+  );
+
+  useEffect(() => {
+    const unlock = () => {
+      void unlockAudio();
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const unlisteners: Array<() => void> = [];
@@ -97,6 +145,7 @@ export default function App() {
         setSettings(loaded);
       }
       setPausedToday(await platform.isPausedToday());
+      setAutostartEnabled(await platform.isAutostartEnabled());
       await platform.armBreakScheduler(loaded.desk.intervalMinutes * 60 * 1000);
 
       if (isTauriRuntime()) {
@@ -113,25 +162,37 @@ export default function App() {
 
       unlisteners.push(
         await platform.onTrayAction((action) => {
-          if (action === "start-break") {
+          const effect = trayActionEffect(action);
+          if (effect.type === "start-break") {
             const status = sessionRef.current.status;
             if (status === "paused") {
               setSession(resumeSession(sessionRef.current, Date.now()));
               void platform.showWindow();
               setHidden(false);
+              setSettingsOpen(false);
               return;
             }
             void startBreak();
+            return;
           }
-          if (action === "pause-today") {
-            void platform.pauseBreaksToday();
-            setPausedToday(true);
-          }
-          if (action === "show") {
+          if (effect.type === "toggle-pause-today") {
+            void applyPausedToday(nextPausedToday(pausedTodayRef.current));
             void platform.showWindow();
             setHidden(false);
+            return;
           }
-          if (action === "quit") {
+          if (effect.type === "show") {
+            void platform.showWindow();
+            setHidden(false);
+            return;
+          }
+          if (effect.type === "open-settings") {
+            void platform.showWindow();
+            setHidden(false);
+            openSettings();
+            return;
+          }
+          if (effect.type === "quit") {
             void platform.quitApp();
           }
         }),
@@ -152,7 +213,7 @@ export default function App() {
       cancelled = true;
       unlisteners.forEach((unlisten) => unlisten());
     };
-  }, [platform, startBreak]);
+  }, [applyPausedToday, openSettings, platform, startBreak]);
 
   useEffect(() => {
     setSession((current) => syncSession(current, now));
@@ -194,23 +255,25 @@ export default function App() {
   const handleResume = () => setSession((current) => resumeSession(current, Date.now()));
   const handleSkip = () => setSession((current) => skipExercise(current, Date.now()));
   const handleStop = () => {
-    setSession(stopSession(sessionRef.current));
+    setSession(sessionAfterStop(sessionRef.current));
+    setSettingsOpen(false);
     void finishAndArm();
-    void platform.hideWindow();
-    setHidden(true);
+    if (shouldHideWindowAfterStop()) {
+      void platform.hideWindow();
+      setHidden(true);
+    }
   };
   const handleSnooze = () => {
-    setSession(stopSession(sessionRef.current));
+    setSession(sessionAfterStop(sessionRef.current));
     void platform.setSessionActive(false);
     void platform.snoozeBreak(SNOOZE_MS);
     setSettingsOpen(false);
   };
-  const handlePauseToday = (paused: boolean) => {
-    if (!paused) {
-      return;
-    }
-    void platform.pauseBreaksToday();
-    setPausedToday(true);
+  const handleAutostartChange = (enabled: boolean) => {
+    setAutostartEnabled(enabled);
+    void platform.setAutostartEnabled(enabled).then(async () => {
+      setAutostartEnabled(await platform.isAutostartEnabled());
+    });
   };
 
   if (hidden && platform.kind === "browser") {
@@ -243,10 +306,12 @@ export default function App() {
         previewExercise={previewExercise}
         settings={settings}
         pausedToday={pausedToday}
+        autostartEnabled={autostartEnabled}
         settingsOpen={settingsOpen}
-        onToggleSettings={() => setSettingsOpen((open) => !open)}
+        onToggleSettings={toggleSettings}
         onSettingsChange={(next) => void persistSettings(next)}
-        onPauseToday={handlePauseToday}
+        onPauseToday={(paused) => void applyPausedToday(paused)}
+        onAutostartChange={handleAutostartChange}
         onStart={() => void startBreak()}
         onPause={handlePause}
         onResume={handleResume}
