@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a macOS-style MicroFit squircle icon and derived Tauri assets."""
+"""Cut the user squircle onto a transparent macOS icon canvas and write Tauri assets."""
 
 from __future__ import annotations
 
@@ -8,122 +8,115 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 ICON_DIR = ROOT / "src-tauri" / "icons"
 PUBLIC_DIR = ROOT / "public"
+SOURCE_ICON = Path(__file__).resolve().parent / "user-custom-icon.png"
 MASTER_SIZE = 1024
-MARGIN_RATIO = 0.10
+SQUIRCLE_SIZE = 824
 SQUIRCLE_N = 5.0
 
 
-def squircle_mask(size: int, margin: int, n: float) -> Image.Image:
+def squircle_mask(size: int, n: float = SQUIRCLE_N) -> Image.Image:
     mask = Image.new("L", (size, size), 0)
     pixels = mask.load()
-    cx = cy = (size - 1) / 2
-    radius = (size / 2) - margin
+    center = (size - 1) / 2
+    radius = size / 2
     for y in range(size):
-        ny = abs((y - cy) / radius)
+        ny = abs((y - center) / radius)
         for x in range(size):
-            nx = abs((x - cx) / radius)
+            nx = abs((x - center) / radius)
             value = nx**n + ny**n
             if value <= 1:
                 pixels[x, y] = 255
-            elif value < 1.035:
-                pixels[x, y] = int(255 * (1.035 - value) / 0.035)
-    return mask.filter(ImageFilter.GaussianBlur(radius=0.6))
+            elif value < 1.04:
+                pixels[x, y] = int(255 * (1.04 - value) / 0.04)
+    return mask.filter(ImageFilter.GaussianBlur(radius=0.55))
 
 
-def gradient_fill(size: int) -> Image.Image:
-    yy, xx = np.mgrid[0:size, 0:size]
-    t = (xx / (size - 1) * 0.42) + (yy / (size - 1) * 0.58)
-    top = np.array([46, 38, 112], dtype=np.float32)
-    mid = np.array([38, 92, 168], dtype=np.float32)
-    bottom = np.array([42, 186, 206], dtype=np.float32)
-    rgb = np.zeros((size, size, 3), dtype=np.float32)
-    lower = t < 0.55
-    upper = ~lower
-    lt = np.clip(t / 0.55, 0, 1)[..., None]
-    ut = np.clip((t - 0.55) / 0.45, 0, 1)[..., None]
-    rgb[lower] = top * (1 - lt[lower]) + mid * lt[lower]
-    rgb[upper] = mid * (1 - ut[upper]) + bottom * ut[upper]
-    image = Image.fromarray(rgb.astype(np.uint8), mode="RGB").convert("RGBA")
-    return image
+def detect_squircle_box(image: Image.Image) -> tuple[int, int, int, int]:
+    rgb = np.array(image.convert("RGB")).astype(np.float32)
+    height, width = rgb.shape[:2]
+    luminance = rgb.mean(axis=2)
+
+    def first_white_row(start: int, stop: int, step: int) -> int:
+        for y in range(start, stop, step):
+            if luminance[y, width // 2] >= 248 and rgb[y, width // 2, 0] >= 246:
+                return y
+        raise RuntimeError("Could not find the squircle's vertical edge.")
+
+    def first_white_col(start: int, stop: int, step: int) -> int:
+        for x in range(start, stop, step):
+            if luminance[height // 2, x] >= 248 and rgb[height // 2, x, 0] >= 246:
+                return x
+        raise RuntimeError("Could not find the squircle's horizontal edge.")
+
+    top = first_white_row(0, height, 1)
+    left = first_white_col(0, width, 1)
+    right = first_white_col(width - 1, -1, -1)
+    # Sample several columns: the center and ring can interrupt a single scan.
+    bottoms: list[int] = []
+    for fraction in (0.18, 0.28, 0.72, 0.82):
+        side_x = left + int((right - left) * fraction)
+        for y in range(height - 1, top, -1):
+            if luminance[y, side_x] >= 246 and rgb[y, side_x, 0] >= 242:
+                bottoms.append(y)
+                break
+    if not bottoms:
+        raise RuntimeError("Could not find the squircle's lower edge.")
+    return left, top, right + 1, max(bottoms) + 1
 
 
-def add_sheen(image: Image.Image) -> Image.Image:
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    width, height = image.size
-    draw.ellipse(
-        (-width * 0.18, -height * 0.42, width * 1.18, height * 0.48),
-        fill=(255, 255, 255, 58),
-    )
-    overlay = overlay.filter(ImageFilter.GaussianBlur(radius=width * 0.035))
-    return Image.alpha_composite(image, overlay)
+def rect_squircle_mask(width: int, height: int, n: float = SQUIRCLE_N) -> Image.Image:
+    mask = Image.new("L", (width, height), 0)
+    pixels = mask.load()
+    cx = (width - 1) / 2
+    cy = (height - 1) / 2
+    rx = width / 2
+    ry = height / 2
+    for y in range(height):
+        ny = abs((y - cy) / ry)
+        for x in range(width):
+            nx = abs((x - cx) / rx)
+            value = nx**n + ny**n
+            if value <= 1:
+                pixels[x, y] = 255
+            elif value < 1.04:
+                pixels[x, y] = int(255 * (1.04 - value) / 0.04)
+    return mask.filter(ImageFilter.GaussianBlur(radius=0.55))
 
 
-def draw_emblem(image: Image.Image) -> Image.Image:
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    size = image.size[0]
-    cx = size / 2
-    glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow)
+def cut_source_squircle(source: Image.Image) -> Image.Image:
+    box = detect_squircle_box(source)
+    cropped = source.convert("RGBA").crop(box)
+    source_mask = rect_squircle_mask(cropped.size[0], cropped.size[1])
+    cut = Image.new("RGBA", cropped.size, (0, 0, 0, 0))
+    cut.paste(cropped, (0, 0), source_mask)
+    scaled = cut.resize((SQUIRCLE_SIZE, SQUIRCLE_SIZE), Image.Resampling.LANCZOS)
+    mask = squircle_mask(SQUIRCLE_SIZE)
+    finished = Image.new("RGBA", (SQUIRCLE_SIZE, SQUIRCLE_SIZE), (0, 0, 0, 0))
+    finished.paste(scaled, (0, 0), mask)
+    return finished
 
-    head_r = size * 0.055
-    head_cy = size * 0.355
-    glow_draw.ellipse(
-        (cx - head_r * 1.35, head_cy - head_r * 1.35, cx + head_r * 1.35, head_cy + head_r * 1.35),
-        fill=(255, 255, 255, 70),
-    )
-    body = (
-        cx - size * 0.048,
-        size * 0.43,
-        cx + size * 0.048,
-        size * 0.63,
-    )
-    glow_draw.rounded_rectangle(body, radius=size * 0.04, fill=(255, 255, 255, 70))
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=size * 0.018))
-    overlay = Image.alpha_composite(overlay, glow)
 
-    draw.ellipse(
-        (cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r),
-        fill=(248, 251, 255, 245),
-    )
-    draw.rounded_rectangle(body, radius=size * 0.04, fill=(248, 251, 255, 245))
-    arm_w = size * 0.034
-    draw.rounded_rectangle(
-        (cx - size * 0.20, size * 0.455, cx - size * 0.055, size * 0.455 + arm_w),
-        radius=arm_w / 2,
-        fill=(248, 251, 255, 240),
-    )
-    draw.rounded_rectangle(
-        (cx + size * 0.055, size * 0.455, cx + size * 0.20, size * 0.455 + arm_w),
-        radius=arm_w / 2,
-        fill=(248, 251, 255, 240),
-    )
-    draw.rounded_rectangle(
-        (cx - size * 0.095, size * 0.62, cx - size * 0.028, size * 0.735),
-        radius=size * 0.03,
-        fill=(248, 251, 255, 240),
-    )
-    draw.rounded_rectangle(
-        (cx + size * 0.028, size * 0.62, cx + size * 0.095, size * 0.735),
-        radius=size * 0.03,
-        fill=(248, 251, 255, 240),
-    )
-    return Image.alpha_composite(image, overlay)
+def add_soft_shadow(canvas: Image.Image, squircle: Image.Image, origin: tuple[int, int]) -> None:
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    silhouette = Image.new("RGBA", squircle.size, (18, 24, 38, 0))
+    silhouette.putalpha(squircle.getchannel("A").point(lambda value: int(value * 0.28)))
+    shadow.paste(silhouette, (origin[0], origin[1] + 10), silhouette)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=18))
+    canvas.alpha_composite(shadow)
 
 
 def render_master() -> Image.Image:
-    margin = int(MASTER_SIZE * MARGIN_RATIO)
+    source = Image.open(SOURCE_ICON)
+    squircle = cut_source_squircle(source)
     canvas = Image.new("RGBA", (MASTER_SIZE, MASTER_SIZE), (0, 0, 0, 0))
-    fill = add_sheen(gradient_fill(MASTER_SIZE))
-    fill = draw_emblem(fill)
-    mask = squircle_mask(MASTER_SIZE, margin, SQUIRCLE_N)
-    canvas.paste(fill, (0, 0), mask)
+    origin = ((MASTER_SIZE - SQUIRCLE_SIZE) // 2, (MASTER_SIZE - SQUIRCLE_SIZE) // 2)
+    add_soft_shadow(canvas, squircle, origin)
+    canvas.alpha_composite(squircle, origin)
     return canvas
 
 
@@ -154,20 +147,29 @@ def write_icns(path: Path, master: Image.Image) -> None:
     path.write_bytes(b"icns" + struct.pack(">I", len(body) + 8) + body)
 
 
+def assert_transparent_corners(image: Image.Image) -> None:
+    rgba = image.convert("RGBA")
+    width, height = rgba.size
+    corners = [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)]
+    for point in corners:
+        if rgba.getpixel(point)[3] != 0:
+            raise RuntimeError(f"Icon corner {point} is not fully transparent.")
+
+
 def main() -> None:
     ICON_DIR.mkdir(parents=True, exist_ok=True)
     master = render_master()
+    assert_transparent_corners(master)
     master.save(ICON_DIR / "icon-1024.png")
     master.resize((512, 512), Image.Resampling.LANCZOS).save(ICON_DIR / "icon.png")
     master.resize((32, 32), Image.Resampling.LANCZOS).save(ICON_DIR / "32x32.png")
     master.resize((128, 128), Image.Resampling.LANCZOS).save(ICON_DIR / "128x128.png")
     master.resize((256, 256), Image.Resampling.LANCZOS).save(ICON_DIR / "128x128@2x.png")
     master.resize((32, 32), Image.Resampling.LANCZOS).save(ICON_DIR / "tray.png")
-    ico_sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-    master.save(ICON_DIR / "icon.ico", sizes=ico_sizes)
+    master.save(ICON_DIR / "icon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     write_icns(ICON_DIR / "icon.icns", master)
     master.resize((64, 64), Image.Resampling.LANCZOS).save(PUBLIC_DIR / "favicon.png")
-    print(f"Wrote macOS squircle icons to {ICON_DIR}")
+    print(f"Wrote transparent squircle icons to {ICON_DIR}")
 
 
 if __name__ == "__main__":

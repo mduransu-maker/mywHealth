@@ -3,8 +3,11 @@ import { SilhouettePlayer } from "../animation/SilhouettePlayer";
 import { settingsAreAccessible } from "../app/uiFlow";
 import {
   COLLAPSE_DELAY_MS,
+  WINDOW_SHRINK_DELAY_MS,
   applyWindowLayout,
   resolveWidgetLayout,
+  windowResizePhase,
+  type WidgetLayout,
 } from "../app/widgetLayout";
 import type { AppSettings } from "../data/settings";
 import type { Exercise } from "../data/types";
@@ -78,13 +81,78 @@ export function DeskWidget({
     hovered,
     mode: settings.mode,
   });
+  const [chromeLayout, setChromeLayout] = useState<WidgetLayout>(layout);
+  const windowHeightRef = useRef(layout.height);
+  const resizeGenerationRef = useRef(0);
+  const shrinkTimerRef = useRef<number | null>(null);
+  const expandFrameRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
-    void applyWindowLayout(platform, layout);
-  }, [layout.height, layout.width, platform]);
+    const clearPendingResize = () => {
+      if (shrinkTimerRef.current !== null) {
+        window.clearTimeout(shrinkTimerRef.current);
+        shrinkTimerRef.current = null;
+      }
+      if (expandFrameRef.current !== null) {
+        window.cancelAnimationFrame(expandFrameRef.current);
+        expandFrameRef.current = null;
+      }
+    };
+
+    clearPendingResize();
+    const generation = ++resizeGenerationRef.current;
+
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      setChromeLayout(layout);
+      windowHeightRef.current = layout.height;
+      void applyWindowLayout(platform, layout);
+      return clearPendingResize;
+    }
+
+    const phase = windowResizePhase(windowHeightRef.current, layout.height);
+    if (phase === "immediate") {
+      void applyWindowLayout(platform, layout).then(() => {
+        if (generation !== resizeGenerationRef.current) {
+          return;
+        }
+        windowHeightRef.current = layout.height;
+        expandFrameRef.current = window.requestAnimationFrame(() => {
+          if (generation !== resizeGenerationRef.current) {
+            return;
+          }
+          setChromeLayout(layout);
+          expandFrameRef.current = null;
+        });
+      });
+      return clearPendingResize;
+    }
+
+    setChromeLayout(layout);
+    shrinkTimerRef.current = window.setTimeout(() => {
+      shrinkTimerRef.current = null;
+      void applyWindowLayout(platform, layout).then(() => {
+        if (generation !== resizeGenerationRef.current) {
+          return;
+        }
+        windowHeightRef.current = layout.height;
+      });
+    }, WINDOW_SHRINK_DELAY_MS);
+
+    return clearPendingResize;
+  }, [
+    layout.chrome,
+    layout.height,
+    layout.name,
+    layout.showSessionControls,
+    layout.width,
+    platform,
+  ]);
 
   useEffect(() => {
     return () => {
+      mountedRef.current = false;
       if (collapseTimerRef.current !== null) {
         window.clearTimeout(collapseTimerRef.current);
       }
@@ -113,10 +181,10 @@ export function DeskWidget({
 
   return (
     <article
-      className={`desk-widget ${showPlayer ? "is-running" : "is-idle"} is-${layout.chrome}`}
-      data-layout={layout.name}
-      data-chrome={layout.chrome}
-      style={{ ["--widget-height" as string]: `${layout.height}px` }}
+      className={`desk-widget ${showPlayer ? "is-running" : "is-idle"} is-${chromeLayout.chrome}`}
+      data-layout={chromeLayout.name}
+      data-chrome={chromeLayout.chrome}
+      style={{ ["--widget-height" as string]: `${chromeLayout.height}px` }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -160,7 +228,7 @@ export function DeskWidget({
       )}
 
       {settingsOpen ? null : (
-        <div className={`controls-slot ${layout.showSessionControls ? "is-visible" : "is-collapsed"}`}>
+        <div className={`controls-slot ${chromeLayout.showSessionControls ? "is-visible" : "is-collapsed"}`}>
           <Controls
             status={session.status}
             onStart={onStart}

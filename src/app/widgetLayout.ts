@@ -4,6 +4,8 @@ import type { PlatformAdapter } from "../platform/types";
 
 export const WINDOW_WIDTH = 360;
 export const COLLAPSE_DELAY_MS = 450;
+export const CHROME_TRANSITION_MS = 260;
+export const WINDOW_SHRINK_DELAY_MS = 280;
 
 export const WINDOW_HEIGHT = {
   idle: 348,
@@ -86,6 +88,13 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
     height: collapsed ? WINDOW_HEIGHT.runningCollapsed : WINDOW_HEIGHT.runningExpanded,
     showSessionControls: !collapsed,
   };
+}
+
+export function windowResizePhase(
+  currentHeight: number,
+  nextHeight: number,
+): "immediate" | "after-chrome" {
+  return nextHeight < currentHeight ? "after-chrome" : "immediate";
 }
 
 export async function applyWindowLayout(

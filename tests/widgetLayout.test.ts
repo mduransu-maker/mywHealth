@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   WINDOW_HEIGHT,
+  WINDOW_SHRINK_DELAY_MS,
   WINDOW_WIDTH,
   applyWindowLayout,
   resolveWidgetLayout,
   shouldCollapseRunningControls,
+  windowResizePhase,
 } from "../src/app/widgetLayout";
 import type { PlatformAdapter } from "../src/platform/types";
 
@@ -54,6 +56,13 @@ describe("widget layout", () => {
       height: WINDOW_HEIGHT.settingsTraining,
       showSessionControls: false,
     });
+  });
+
+  it("resizes the native window immediately when growing and after chrome when shrinking", () => {
+    expect(windowResizePhase(372, 472)).toBe("immediate");
+    expect(windowResizePhase(472, 372)).toBe("after-chrome");
+    expect(windowResizePhase(348, 504)).toBe("immediate");
+    expect(WINDOW_SHRINK_DELAY_MS).toBeGreaterThan(260);
   });
 
   it("asks the platform adapter to resize to the resolved window size", async () => {

@@ -117,7 +117,9 @@ html.is-tauri .app-shell {
   width: 100%;
   padding: 0;
   margin: 0;
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: stretch;
   background: transparent !important;
 }
 
@@ -141,15 +143,19 @@ html.is-tauri .app-shell {
   overflow: hidden;
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
-  transition: height 220ms ease, min-height 220ms ease;
+  transition:
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.is-tauri .desk-widget,
 html.is-tauri .hidden-shell {
   width: 100%;
-  height: 100%;
-  min-height: 100%;
-  transition: none;
+  height: var(--widget-height, 348px);
+  min-height: var(--widget-height, 348px);
+  transition:
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: 28px;
   box-shadow:
     var(--inset-highlight),
@@ -398,15 +404,18 @@ html.is-tauri .hidden-shell {
   overflow: visible;
   max-height: 78px;
   opacity: 1;
+  transform: translateY(0);
   transition:
-    max-height 220ms ease,
-    opacity 180ms ease;
+    max-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .controls-slot.is-collapsed {
   overflow: hidden;
   max-height: 0;
   opacity: 0;
+  transform: translateY(10px);
   pointer-events: none;
 }
 
