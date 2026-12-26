@@ -23,28 +23,27 @@ fn run_on_main_thread(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 's
 pub(crate) fn present_overlay_window(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     {
-        if macos::show_panel(app) {
-            return;
-        }
+        // Show only through the NSPanel. Tauri window.show()/set_focus() can
+        // activate the app and pin a CanJoinAllSpaces panel to an older Space.
+        let _ = macos::show_panel(app);
+        return;
     }
 
+    #[cfg(not(target_os = "macos"))]
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = window.set_focus();
-        }
+        let _ = window.set_focus();
     }
 }
 
 fn hide_main_window(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     {
-        if macos::hide_panel(app) {
-            return;
-        }
+        let _ = macos::hide_panel(app);
+        return;
     }
 
+    #[cfg(not(target_os = "macos"))]
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
     }

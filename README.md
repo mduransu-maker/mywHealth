@@ -88,7 +88,7 @@ Unter Einstellungen kann **Beim Start öffnen** den macOS-Login-Start über eine
 
 Der native Rust-Scheduler prüft den nächsten Erinnerungszeitpunkt im Hintergrund, damit ausgeblendete WebView-Timer auf macOS die Pause nicht verschlucken. Session- und Pausenzeiten werden aus absoluten Zielzeitpunkten berechnet, damit Pause und Ruhezustand korrekt bleiben.
 
-Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` über Vollbild-Spaces. Die letzte Fensterposition wird lokal gespeichert und beim nächsten Start auf die verfügbaren Monitore begrenzt. Unter Einstellungen lässt sich die Fenstergröße zwischen Klein, Normal und Groß wählen.
+Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` auf jedem Space, auch wenn eine andere App in den Vollbildmodus wechselt. Ein- und Ausblenden läuft über das Panel selbst, damit das Fenster auf dem aktuellen Space bleibt. Die letzte Fensterposition wird lokal gespeichert und beim nächsten Start auf die verfügbaren Monitore begrenzt. Unter Einstellungen lässt sich die Fenstergröße zwischen Klein, Normal und Groß wählen.
 
 ## Desk Mode
 
