@@ -15,10 +15,17 @@ tauri_panel! {
 fn overlay_collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
     // CanJoinAllSpaces and MoveToActiveSpace are mutually exclusive. Combining
     // them raises an Objective-C exception and can abort the process.
-    // MoveToActiveSpace relocates the panel onto the Space the user is on now,
-    // including fullscreen Spaces, without activating MicroFit or switching Spaces.
+    //
+    // MoveToActiveSpace only relocates a panel when it is shown. An already
+    // visible panel stays on its current Space, so entering a fullscreen Space
+    // (YouTube, Safari, etc.) leaves MicroFit behind.
+    //
+    // CanJoinAllSpaces keeps a visible panel on every Space, including newly
+    // entered fullscreen Spaces. FullScreenAuxiliary lets it sit on the same
+    // Space as a fullscreen window. Stationary and IgnoresCycle belong to
+    // separate AppKit groups and are compatible with that pair.
     CollectionBehavior::new()
-        .move_to_active_space()
+        .can_join_all_spaces()
         .full_screen_auxiliary()
         .stationary()
         .ignores_cycle()
@@ -27,6 +34,8 @@ fn overlay_collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
 
 fn apply_overlay_behavior(panel: &dyn Panel) {
     panel.set_collection_behavior(overlay_collection_behavior());
+    // NSStatusWindowLevel (25) sits above ordinary and fullscreen app windows
+    // without covering screen-saver or system overlay levels.
     panel.set_level(PanelLevel::Status.value());
     panel.set_floating_panel(true);
     panel.set_hides_on_deactivate(false);
@@ -55,10 +64,12 @@ fn convert_main_window(window: &WebviewWindow) -> tauri::Result<()> {
 pub fn show_panel(app: &AppHandle) -> bool {
     match app.get_webview_panel("main") {
         Ok(panel) => {
+            // Re-apply Spaces flags and the floating level before ordering
+            // front. orderFrontRegardless is enough for a non-activating panel
+            // and does not call Tauri window.show()/set_focus(), which can pin
+            // a CanJoinAllSpaces window back onto the Space where it was last
+            // activated.
             apply_overlay_behavior(panel.as_ref());
-            // orderFrontRegardless is enough for a non-activating panel and does
-            // not call Tauri window.show()/set_focus(), which can pin the window
-            // to the Space where it was last ordered in.
             panel.show();
             panel.order_front_regardless();
             true
@@ -70,6 +81,7 @@ pub fn show_panel(app: &AppHandle) -> bool {
 pub fn hide_panel(app: &AppHandle) -> bool {
     match app.get_webview_panel("main") {
         Ok(panel) => {
+            // tauri-nspanel Panel::hide() is NSPanel orderOut:.
             panel.hide();
             true
         }
