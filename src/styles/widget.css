@@ -590,11 +590,17 @@ html.is-tauri .hidden-shell {
 
 .exercise-copy {
   text-align: center;
-  padding: 4px 8px 2px;
+  padding: 4px 8px 10px;
+  flex-shrink: 0;
 }
 
 .exercise-copy h1 {
   font-size: 20px;
+  line-height: 1.2;
+}
+
+.exercise-copy p {
+  line-height: 1.35;
 }
 
 .controls-slot {
