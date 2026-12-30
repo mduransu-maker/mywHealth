@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Rasterize selected Flow frames into centered, uniformly light silhouettes."""
+"""Rasterize selected Flow frames into centered warm-white figures.
+
+The original SVGs already contain the inner contour gaps that separate the
+head, face, arms, and overlapping body parts. Earlier prep filled those gaps
+and turned many poses into blank blobs. This script keeps the original alpha,
+including anti-aliased contour lines, and only normalizes color, framing, and
+stray specks.
+"""
 
 from __future__ import annotations
 
@@ -78,31 +85,6 @@ def rasterize(svg: Path, png: Path) -> None:
     )
 
 
-def flood_exterior(transparent: np.ndarray) -> np.ndarray:
-    height, width = transparent.shape
-    seen = np.zeros_like(transparent, dtype=bool)
-    queue: deque[tuple[int, int]] = deque()
-
-    def push(y: int, x: int) -> None:
-        if transparent[y, x] and not seen[y, x]:
-            seen[y, x] = True
-            queue.append((y, x))
-
-    for x in range(width):
-        push(0, x)
-        push(height - 1, x)
-    for y in range(height):
-        push(y, 0)
-        push(y, width - 1)
-
-    while queue:
-        y, x = queue.popleft()
-        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if 0 <= ny < height and 0 <= nx < width:
-                push(ny, nx)
-    return seen
-
-
 def components(mask: np.ndarray) -> list[list[tuple[int, int]]]:
     height, width = mask.shape
     seen = np.zeros_like(mask, dtype=bool)
@@ -141,8 +123,8 @@ def boxes_near(
     return not (ay1 + gap < by0 or by1 + gap < ay0 or ax1 + gap < bx0 or bx1 + gap < ax0)
 
 
-def keep_figure_components(opaque: np.ndarray) -> np.ndarray:
-    """Keep the figure and nearby body parts; drop distant specks and stray hands."""
+def keep_figure_mask(opaque: np.ndarray) -> np.ndarray:
+    """Keep the figure and nearby body parts; drop distant specks and stray marks."""
     kept = np.zeros_like(opaque)
     blobs = components(opaque)
     if not blobs:
@@ -153,7 +135,6 @@ def keep_figure_components(opaque: np.ndarray) -> np.ndarray:
         kept[y, x] = True
     anchor = blob_bbox(largest)
     min_area = max(40, int(len(largest) * 0.012))
-    # SVG parts of one body can sit ~60px apart at 1024px; 28px dropped legs and torsos.
     gap = 96
     pending = [blob for blob in blobs[1:] if len(blob) >= min_area]
     changed = True
@@ -178,89 +159,33 @@ def keep_figure_components(opaque: np.ndarray) -> np.ndarray:
     return kept
 
 
-def solidify_head(mask: np.ndarray) -> np.ndarray:
-    """Fill open face cutouts that connect to the background and read as dark skin."""
-    ys, xs = np.where(mask)
-    if len(ys) == 0:
-        return mask
-    y0, y1 = int(ys.min()), int(ys.max())
-    x0, x1 = int(xs.min()), int(xs.max())
-    box_h = max(1, y1 - y0)
-    box_w = max(1, x1 - x0)
-    out = mask.copy()
-    lying = box_w > box_h * 1.15
-
-    if not lying:
-        y_end = min(y1, y0 + int(box_h * 0.30))
-        max_span = max(14, int(box_w * 0.36))
-        for y in range(y0, y_end + 1):
-            row = np.flatnonzero(out[y, x0 : x1 + 1])
-            if row.size < 2:
-                continue
-            span = int(row[-1] - row[0])
-            if span <= max_span:
-                out[y, x0 + int(row[0]) : x0 + int(row[-1]) + 1] = True
-        return out
-
-    # Lying poses carry the head at one horizontal end.
-    for start, end in ((x0, x0 + int(box_w * 0.24)), (x1 - int(box_w * 0.24), x1)):
-        max_span = max(14, int(box_h * 0.55))
-        for x in range(start, end + 1):
-            col = np.flatnonzero(out[y0 : y1 + 1, x])
-            if col.size < 2:
-                continue
-            span = int(col[-1] - col[0])
-            if span <= max_span:
-                out[y0 + int(col[0]) : y0 + int(col[-1]) + 1, x] = True
-    return out
+def paint_fill(image: Image.Image) -> Image.Image:
+    arr = np.array(image.convert("RGBA"))
+    visible = arr[:, :, 3] > 0
+    arr[visible, 0] = FILL[0]
+    arr[visible, 1] = FILL[1]
+    arr[visible, 2] = FILL[2]
+    arr[~visible] = (0, 0, 0, 0)
+    return Image.fromarray(arr, "RGBA")
 
 
-def clean_mask(alpha: np.ndarray) -> np.ndarray:
-    opaque = alpha > 40
-    kept = keep_figure_components(opaque)
-    if not kept.any():
-        return kept
-
-    figure = int(kept.sum())
-    if figure == 0:
-        return kept
-
-    ys, xs = np.where(kept)
-    y0, y1 = int(ys.min()), int(ys.max())
-    x0, x1 = int(xs.min()), int(xs.max())
-    box_h = max(1, y1 - y0)
-    box_w = max(1, x1 - x0)
-
-    transparent = ~kept
-    exterior = flood_exterior(transparent)
-    holes = transparent & ~exterior
-    lying = box_w > box_h * 1.15
-    for blob in components(holes):
-        area = len(blob)
-        ratio = area / figure
-        # Keep large structural openings such as chair seats and bent-arm gaps.
-        if ratio > 0.18:
-            continue
-        cy = sum(point[0] for point in blob) / area
-        cx = sum(point[1] for point in blob) / area
-        in_head_top = cy <= y0 + box_h * 0.32
-        in_head_side = cx <= x0 + box_w * 0.28 or cx >= x1 - box_w * 0.28
-        # Enclosed face, eye, and mouth cutouts read as dark skin on the glass surface.
-        if in_head_top or (lying and in_head_side):
-            for y, x in blob:
-                kept[y, x] = True
-    return solidify_head(kept)
+def apply_keep_mask(image: Image.Image, kept: np.ndarray) -> Image.Image:
+    arr = np.array(image.convert("RGBA"))
+    arr[~kept] = (0, 0, 0, 0)
+    return paint_fill(Image.fromarray(arr, "RGBA"))
 
 
-def drop_distant_specks(mask: np.ndarray) -> np.ndarray:
-    """Remove small marks that sit apart from the figure, such as stray hands."""
+def drop_distant_specks(image: Image.Image) -> Image.Image:
+    arr = np.array(image.convert("RGBA"))
+    mask = arr[:, :, 3] > 40
     blobs = components(mask)
     if len(blobs) <= 1:
-        return mask
+        return paint_fill(image)
     blobs.sort(key=len, reverse=True)
-    kept = np.zeros_like(mask)
     body_limit = max(80, int(len(blobs[0]) * 0.08))
     body = [blob for blob in blobs if len(blob) >= body_limit]
+    if not body:
+        return paint_fill(image)
     anchor = blob_bbox(body[0])
     for blob in body[1:]:
         box = blob_bbox(blob)
@@ -270,41 +195,21 @@ def drop_distant_specks(mask: np.ndarray) -> np.ndarray:
             max(anchor[2], box[2]),
             max(anchor[3], box[3]),
         )
+    kept = np.zeros_like(mask)
     for blob in blobs:
         box = blob_bbox(blob)
         if len(blob) >= body_limit or boxes_near(anchor, box, 10):
             for y, x in blob:
                 kept[y, x] = True
-    return kept
-
-
-def mask_to_image(mask: np.ndarray) -> Image.Image:
-    rgba = np.zeros((mask.shape[0], mask.shape[1], 4), dtype=np.uint8)
-    rgba[mask] = FILL
-    return Image.fromarray(rgba, "RGBA")
-
-
-def place_on_canvas(image: Image.Image, scale: float, origin: tuple[float, float]) -> Image.Image:
-    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    width = max(1, int(round(image.width * scale)))
-    height = max(1, int(round(image.height * scale)))
-    resized = image.resize((width, height), Image.Resampling.LANCZOS)
-    # Recolor after resize so interpolation cannot introduce gray fringe as a second fill.
-    arr = np.array(resized)
-    solid = arr[:, :, 3] > 24
-    arr[solid, 0] = FILL[0]
-    arr[solid, 1] = FILL[1]
-    arr[solid, 2] = FILL[2]
-    arr[~solid] = (0, 0, 0, 0)
-    resized = Image.fromarray(arr, "RGBA")
-    canvas.paste(resized, (int(round(origin[0])), int(round(origin[1]))), resized)
-    # Paste blends partial alpha against transparent black and can leave gray fringe.
-    painted = np.array(canvas)
-    visible = painted[:, :, 3] > 0
-    painted[visible, 0] = FILL[0]
-    painted[visible, 1] = FILL[1]
-    painted[visible, 2] = FILL[2]
-    return Image.fromarray(painted, "RGBA")
+    # Keep anti-aliased fringe around retained opaque pixels.
+    fringe = kept.copy()
+    fringe[1:, :] |= kept[:-1, :]
+    fringe[:-1, :] |= kept[1:, :]
+    fringe[:, 1:] |= kept[:, :-1]
+    fringe[:, :-1] |= kept[:, 1:]
+    arr[~(fringe | (arr[:, :, 3] > 0) & kept)] = (0, 0, 0, 0)
+    arr[~fringe] = (0, 0, 0, 0)
+    return paint_fill(Image.fromarray(arr, "RGBA"))
 
 
 def center_of_mass(mask: np.ndarray) -> tuple[float, float]:
@@ -312,10 +217,20 @@ def center_of_mass(mask: np.ndarray) -> tuple[float, float]:
     return float(xs.mean()), float(ys.mean())
 
 
+def place_on_canvas(image: Image.Image, scale: float, origin: tuple[float, float]) -> Image.Image:
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    width = max(1, int(round(image.width * scale)))
+    height = max(1, int(round(image.height * scale)))
+    resized = paint_fill(image.resize((width, height), Image.Resampling.LANCZOS))
+    canvas.paste(resized, (int(round(origin[0])), int(round(origin[1]))), resized)
+    return paint_fill(canvas)
+
+
 def prepare_exercise(exercise_id: str) -> dict[str, float]:
     source_dir = SOURCE / exercise_id
     if not source_dir.exists():
-        source_dir = OUT / exercise_id
+        raise SystemExit(f"missing Flow frames for {exercise_id} at {source_dir}")
+
     frames: list[Image.Image] = []
     masks: list[np.ndarray] = []
     tmp = Path("/tmp/flow-prep")
@@ -324,12 +239,13 @@ def prepare_exercise(exercise_id: str) -> dict[str, float]:
     for index in range(3):
         svg = source_dir / f"frame-0{index}.svg"
         raw = tmp / f"{exercise_id}-{index}.png"
-        if not raw.exists():
-            rasterize(svg, raw)
-        alpha = np.array(Image.open(raw).convert("RGBA"))[:, :, 3]
-        mask = clean_mask(alpha)
-        masks.append(mask)
-        frames.append(mask_to_image(mask))
+        rasterize(svg, raw)
+        painted = paint_fill(Image.open(raw))
+        alpha = np.array(painted)[:, :, 3]
+        kept = keep_figure_mask(alpha > 40)
+        cleaned = apply_keep_mask(painted, kept)
+        frames.append(cleaned)
+        masks.append(np.array(cleaned)[:, :, 3] > 40)
 
     union = np.zeros_like(masks[0])
     for mask in masks:
@@ -340,7 +256,6 @@ def prepare_exercise(exercise_id: str) -> dict[str, float]:
     scale = (CANVAS * TARGET) / max(box_w, box_h)
     com_x, com_y = center_of_mass(union)
 
-    # Keep the union inside the canvas if center-of-mass placement would clip a wide pose.
     half = CANVAS / 2
     min_x = half - (com_x - xs.min()) * scale
     max_x = half + (xs.max() - com_x) * scale
@@ -360,21 +275,13 @@ def prepare_exercise(exercise_id: str) -> dict[str, float]:
 
     dest = OUT / exercise_id
     dest.mkdir(parents=True, exist_ok=True)
+    origin = (
+        half - com_x * scale + shift_x,
+        half - com_y * scale + shift_y,
+    )
     for index, frame in enumerate(frames):
-        origin = (
-            half - com_x * scale + shift_x,
-            half - com_y * scale + shift_y,
-        )
-        placed = place_on_canvas(frame, scale, origin)
-        cleaned = drop_distant_specks(np.array(placed)[:, :, 3] > 40)
-        painted = np.zeros((CANVAS, CANVAS, 4), dtype=np.uint8)
-        source = np.array(placed)
-        painted[cleaned] = source[cleaned]
-        visible = painted[:, :, 3] > 0
-        painted[visible, 0] = FILL[0]
-        painted[visible, 1] = FILL[1]
-        painted[visible, 2] = FILL[2]
-        Image.fromarray(painted, "RGBA").save(dest / f"frame-0{index}.png")
+        placed = drop_distant_specks(place_on_canvas(frame, scale, origin))
+        placed.save(dest / f"frame-0{index}.png")
         svg_path = dest / f"frame-0{index}.svg"
         if svg_path.exists():
             svg_path.unlink()
@@ -391,19 +298,37 @@ def prepare_exercise(exercise_id: str) -> dict[str, float]:
     }
 
 
-def face_opacity(exercise_id: str) -> float:
-    image = Image.open(OUT / exercise_id / "frame-00.png").convert("RGBA")
-    arr = np.array(image)
-    alpha = arr[:, :, 3] > 40
+def contour_gap_ratio(exercise_id: str, frame_index: int = 0) -> float:
+    image = Image.open(OUT / exercise_id / f"frame-0{frame_index}.png").convert("RGBA")
+    alpha = np.array(image)[:, :, 3] > 40
     ys, xs = np.where(alpha)
+    if ys.size == 0:
+        return 0.0
     y0, y1 = int(ys.min()), int(ys.max())
     x0, x1 = int(xs.min()), int(xs.max())
-    head = alpha[y0 : y0 + max(8, int((y1 - y0) * 0.22)), x0 : x1 + 1]
-    if not head.any():
-        return 0.0
-    hys, hxs = np.where(head)
-    crop = head[hys.min() : hys.max() + 1, hxs.min() : hxs.max() + 1]
-    return float(crop.mean())
+    crop = alpha[y0 : y1 + 1, x0 : x1 + 1]
+    trans = ~crop
+    height, width = trans.shape
+    seen = np.zeros_like(trans)
+    queue: deque[tuple[int, int]] = deque()
+
+    def push(y: int, x: int) -> None:
+        if 0 <= y < height and 0 <= x < width and trans[y, x] and not seen[y, x]:
+            seen[y, x] = True
+            queue.append((y, x))
+
+    for x in range(width):
+        push(0, x)
+        push(height - 1, x)
+    for y in range(height):
+        push(y, 0)
+        push(y, width - 1)
+    while queue:
+        y, x = queue.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            push(ny, nx)
+    holes = trans & ~seen
+    return float(holes.mean()) if holes.size else 0.0
 
 
 def main() -> None:
@@ -413,7 +338,7 @@ def main() -> None:
     report = {}
     for exercise_id in EXERCISE_IDS:
         report[exercise_id] = prepare_exercise(exercise_id)
-        report[exercise_id]["headFill"] = round(face_opacity(exercise_id), 3)
+        report[exercise_id]["contourGaps"] = round(contour_gap_ratio(exercise_id), 4)
         print(exercise_id, report[exercise_id])
 
     Path("/tmp/flow-normalize-report.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -97,7 +97,7 @@ Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` auf jedem Space, 
 - Faire Tagesrotation: zuerst kommen Übungen, die heute noch nicht dran waren. Ein Klick auf den Orb zeigt die ruhige Tagesbilanz.
 - Manueller Start im Leerlauf über **Pause starten**, plus Pause, +5 Min, Überspringen und Beenden
 - Animationen aus dem [Flow Exercise Dataset](https://github.com/ozansozuozgit/flow-exercise-dataset): Daten MIT, Artwork CC0-1.0. Hinweise in `public/flow/`
-- `scripts/prepare-flow-assets.py` rastert die Frames, füllt offene Gesichtsflächen und färbt jede Silhouette einheitlich `#F4F2ED`
+- `scripts/prepare-flow-assets.py` rastert die Frames, behält die inneren Konturen der Originale und färbt jede Silhouette einheitlich `#F4F2ED`
 
 Die Übungstexte sind vorläufig und bewusst knapp gehalten. Sie ersetzen keine fachliche Prüfung und enthalten keine medizinischen Wirkversprechen.
 
