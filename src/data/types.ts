@@ -1,4 +1,4 @@
-export type ExerciseMode = "desk" | "training";
+export type ExerciseMode = "desk" | "training" | "alltag";
 export type Equipment = "none" | "band" | "dumbbells";
 export type Position = "seated" | "standing" | "floor";
 export type Space = "small" | "medium" | "floor";
@@ -6,9 +6,11 @@ export type Intensity = "low" | "moderate";
 export type Focus = "full_body" | "upper_body" | "lower_body" | "core" | "mobility";
 export type EquipmentChoice = "none" | "band" | "dumbbells" | "both";
 export type SpaceChoice = "standing" | "small" | "floor";
+export type EverydayRoutineId = "quick" | "morning" | "unsit" | "walk" | "evening";
+export type ActiveHoursPreset = "off" | "8-18" | "9-18" | "10-19";
 
 export interface ExerciseAnimation {
-  source: "flow";
+  source: "flow" | "orb";
   sourceId: string;
   frames: string[];
   sequence: number[];

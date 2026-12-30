@@ -1,19 +1,29 @@
 import {
   acknowledgeBreak,
   applyIntervalMinutes,
+  applyPresence,
+  applyReminderSettings,
   createScheduler,
   ensureSchedulerArmed,
   isBreakDue,
   isPausedToday,
+  normalizeSchedulerState,
   pauseBreaksToday,
   resumeBreaksToday,
+  setManualCallHold,
   snoozeBreak,
   syncScheduler,
   type BreakSchedulerState,
 } from "../engine/scheduler";
 import { readBrowserAutostart, writeBrowserAutostart } from "./autostart";
 import { STORAGE_KEYS, storageKey } from "./storage";
-import type { PlatformAdapter, SchedulerStatus, TrayAction, WindowPosition } from "./types";
+import type {
+  PlatformAdapter,
+  ReminderConfig,
+  SchedulerStatus,
+  TrayAction,
+  WindowPosition,
+} from "./types";
 
 type Listener<T> = (value: T) => void;
 
@@ -23,7 +33,7 @@ function readScheduler(): BreakSchedulerState {
     return createScheduler();
   }
   try {
-    return JSON.parse(raw) as BreakSchedulerState;
+    return normalizeSchedulerState(JSON.parse(raw));
   } catch {
     return createScheduler();
   }
@@ -40,6 +50,11 @@ export function createBrowserPlatform(): PlatformAdapter {
   let hidden = false;
   let sessionActive = false;
   let timer: number | null = null;
+  let lastActivityAt = Date.now();
+
+  const markActivity = () => {
+    lastActivityAt = Date.now();
+  };
 
   const emitHidden = (value: boolean) => {
     hidden = value;
@@ -48,7 +63,8 @@ export function createBrowserPlatform(): PlatformAdapter {
 
   const tick = () => {
     const now = Date.now();
-    const state = syncScheduler(readScheduler(), now);
+    const idleMs = Math.max(0, now - lastActivityAt);
+    const state = applyPresence(syncScheduler(readScheduler(), now), now, idleMs, false);
     writeScheduler(state);
     if (!sessionActive && isBreakDue(state, now)) {
       breakListeners.forEach((listener) => listener());
@@ -62,6 +78,9 @@ export function createBrowserPlatform(): PlatformAdapter {
     timer = window.setInterval(tick, 1000);
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
+    window.addEventListener("pointerdown", markActivity);
+    window.addEventListener("keydown", markActivity);
+    window.addEventListener("mousemove", markActivity);
   };
 
   return {
@@ -103,15 +122,28 @@ export function createBrowserPlatform(): PlatformAdapter {
       writeScheduler(ensureSchedulerArmed(syncScheduler(readScheduler(), now), now, intervalMs));
       ensureTicker();
     },
+    async configureReminders(config: ReminderConfig) {
+      const now = Date.now();
+      writeScheduler(applyReminderSettings(readScheduler(), config, now));
+      ensureTicker();
+    },
+    async setManualCallHold(held: boolean) {
+      writeScheduler(setManualCallHold(readScheduler(), held, Date.now()));
+      ensureTicker();
+    },
     async getSchedulerStatus(): Promise<SchedulerStatus> {
       const now = Date.now();
-      const state = syncScheduler(readScheduler(), now);
+      const idleMs = Math.max(0, now - lastActivityAt);
+      const state = applyPresence(syncScheduler(readScheduler(), now), now, idleMs, false);
       writeScheduler(state);
       return {
         intervalMs: state.intervalMs,
         nextBreakAt: state.nextBreakAt,
         pausedUntil: state.pausedUntil,
         sessionActive,
+        away: state.away,
+        callHeld: state.manualCallHold || (state.callHoldUntil !== null && now < state.callHoldUntil),
+        manualCallHold: state.manualCallHold,
       };
     },
     async snoozeBreak(delayMs) {

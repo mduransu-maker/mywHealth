@@ -7,6 +7,7 @@ describe("settings", () => {
   it("falls back to defaults for unknown stored values", () => {
     const settings = normalizeSettings({ mode: "nope", desk: { intervalMinutes: 12 } });
     expect(settings.mode).toBe("desk");
+    expect(settings.reminders.resetAfterAway).toBe(true);
     expect(settings.appearance).toBe("system");
     expect(settings.windowSize).toBe("normal");
     expect(settings.disabledExerciseIds).toEqual([]);
@@ -19,9 +20,13 @@ describe("settings", () => {
     expect(normalizeSettings({ desk: { intervalMinutes: 30 } }).desk.intervalMinutes).toBe(30);
   });
 
-  it("defaults training to no equipment and full-body focus", () => {
+  it("loads legacy training settings and maps the old mode onto Alltag", () => {
     expect(DEFAULT_SETTINGS.training.equipment).toBe("none");
     expect(DEFAULT_SETTINGS.training.focus).toBe("full_body");
+    expect(normalizeSettings({ mode: "training", training: { equipment: "band" } }).mode).toBe("alltag");
+    expect(normalizeSettings({ mode: "training", training: { equipment: "band" } }).training.equipment).toBe(
+      "band",
+    );
   });
 
   it("persists window size presets and disabled exercise ids", () => {

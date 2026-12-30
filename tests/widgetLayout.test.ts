@@ -65,10 +65,10 @@ describe("widget layout", () => {
     });
 
     expect(
-      resolveWidgetLayout({ status: "paused", settingsOpen: true, hovered: false, mode: "training" }),
+      resolveWidgetLayout({ status: "paused", settingsOpen: true, hovered: false, mode: "alltag" }),
     ).toMatchObject({
-      name: "settings-training",
-      height: WINDOW_HEIGHT.settingsTraining,
+      name: "settings-alltag",
+      height: WINDOW_HEIGHT.settingsAlltag,
       showSessionControls: false,
     });
   });

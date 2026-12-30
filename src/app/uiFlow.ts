@@ -6,6 +6,7 @@ export type TrayUiEffect =
   | { type: "open-settings" }
   | { type: "start-break" }
   | { type: "toggle-pause-today" }
+  | { type: "toggle-call-hold" }
   | { type: "quit" };
 
 export function sessionAfterStop(session: SessionState): SessionState {
@@ -41,6 +42,8 @@ export function trayActionEffect(action: TrayAction): TrayUiEffect {
       return { type: "start-break" };
     case "pause-today":
       return { type: "toggle-pause-today" };
+    case "call-hold":
+      return { type: "toggle-call-hold" };
     case "quit":
       return { type: "quit" };
   }

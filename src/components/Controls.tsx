@@ -8,6 +8,7 @@ interface ControlsProps {
   onSkip: () => void;
   onSnooze: () => void;
   onStop: () => void;
+  onOpenEveryday?: () => void;
 }
 
 function PauseIcon() {
@@ -52,6 +53,7 @@ export function Controls({
   onSkip,
   onSnooze,
   onStop,
+  onOpenEveryday,
 }: ControlsProps) {
   const [hint, setHint] = useState<string | null>(null);
 
@@ -61,6 +63,11 @@ export function Controls({
         <button type="button" className="btn btn-primary" onClick={onStart}>
           Pause starten
         </button>
+        {onOpenEveryday ? (
+          <button type="button" className="btn btn-quiet" onClick={onOpenEveryday}>
+            Alltag
+          </button>
+        ) : null}
       </div>
     );
   }

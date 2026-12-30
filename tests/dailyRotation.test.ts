@@ -92,7 +92,7 @@ describe("fair daily rotation", () => {
     progress = recordCompletedExercise(progress, desk[0]!, "2026-12-26");
     const balance = movementBalance(progress, desk);
     expect(balance.summary).toBe(`Heute · 2 Pausen · 1 / ${desk.length} Übungen`);
-    expect(balance.settingsSubtitle).toBe(`Heute: 2 Pausen · 1 / ${desk.length} Übungen`);
+    expect(balance.settingsSubtitle).toBe("Heute: 2 Pausen · Woche im Überblick");
     expect(balance.heroCaption).toBe("Heute · 2 Pausen");
     expect(balance.coveredAreas.length).toBeGreaterThan(0);
     expect(balance.regions).toHaveLength(5);

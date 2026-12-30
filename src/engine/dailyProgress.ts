@@ -196,7 +196,7 @@ export function movementBalance(
     coveredAreas: regions.filter((region) => region.covered).map((region) => region.region),
     regions,
     summary: `Heute · ${progress.sessionsCompleted} ${pauseLabel} · ${completedCount} / ${enabledExercises.length} Übungen`,
-    settingsSubtitle: `Heute: ${progress.sessionsCompleted} ${pauseLabel} · ${completedCount} / ${enabledExercises.length} Übungen`,
+    settingsSubtitle: `Heute: ${progress.sessionsCompleted} ${pauseLabel} · Woche im Überblick`,
     heroCaption: `Heute · ${progress.sessionsCompleted} ${pauseLabel}`,
   };
 }

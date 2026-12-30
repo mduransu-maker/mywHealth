@@ -61,6 +61,9 @@ describe("routine generator", () => {
       expect(routine[i]?.id).not.toBe(routine[i - 1]?.id);
     }
     expect(routine.every((exercise) => exercise.position !== "floor")).toBe(true);
+    expect(["standing-calf-raise", "supported-squat", "seated-leg-raise", "wall-march-sit"]).toContain(
+      routine[0]?.id,
+    );
   });
 
   it("builds a default no-equipment full-body training routine", () => {

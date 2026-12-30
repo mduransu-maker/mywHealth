@@ -3,7 +3,7 @@ import { previewChime } from "../audio/chime";
 import type { AppearancePreference } from "../app/theme";
 import { WINDOW_SIZE_OPTIONS, type WindowSizePreset } from "../app/windowSize";
 import type { AppSettings } from "../data/settings";
-import type { EquipmentChoice, Exercise, ExerciseMode, Focus, SpaceChoice } from "../data/types";
+import type { ActiveHoursPreset, Exercise, ExerciseMode } from "../data/types";
 import type { MovementBalance } from "../engine/dailyProgress";
 import { enabledExercisesForSettings, toggleDisabledExercise } from "../engine/exercisePrefs";
 import { ExerciseManager } from "./ExerciseManager";
@@ -60,10 +60,11 @@ function MonitorIcon() {
   );
 }
 
-function DumbbellIcon() {
+function SunIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 9v6M18 9v6M4 10.5v3M20 10.5v3M6 12h12" />
+      <circle cx="12" cy="12" r="3.4" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6" />
     </svg>
   );
 }
@@ -229,11 +230,11 @@ export function SettingsSheet({
             onClick={() => setMode("desk")}
           />
           <ModeCard
-            active={settings.mode === "training"}
-            title="Training Mode"
-            subtitle="Mit Equipment"
-            icon={<DumbbellIcon />}
-            onClick={() => setMode("training")}
+            active={settings.mode === "alltag"}
+            title="Alltag"
+            subtitle="Ein Tipp genügt"
+            icon={<SunIcon />}
+            onClick={() => setMode("alltag")}
           />
         </div>
       </div>
@@ -289,70 +290,23 @@ export function SettingsSheet({
           />
         </>
       ) : (
-        <>
-          <PillGroup
-            label="Equipment"
-            value={settings.training.equipment}
-            wrap
-            options={[
-              { id: "none", label: "Ohne Geräte" },
-              { id: "band", label: "Band" },
-              { id: "dumbbells", label: "Hanteln" },
-              { id: "both", label: "Beides" },
-            ]}
-            onChange={(equipment: EquipmentChoice) =>
-              onChange({ ...settings, training: { ...settings.training, equipment } })
-            }
-          />
-          <PillGroup
-            label="Fokus"
-            value={settings.training.focus}
-            wrap
-            options={[
-              { id: "full_body", label: "Ganzkörper" },
-              { id: "upper_body", label: "Oberkörper" },
-              { id: "lower_body", label: "Unterkörper" },
-              { id: "core", label: "Core" },
-              { id: "mobility", label: "Mobilität" },
-            ]}
-            onChange={(focus: Focus) =>
-              onChange({ ...settings, training: { ...settings.training, focus } })
-            }
-          />
-          <PillGroup
-            label="Dauer"
-            value={String(settings.training.durationMinutes)}
-            options={[
-              { id: "5", label: "5" },
-              { id: "10", label: "10" },
-              { id: "15", label: "15" },
-              { id: "20", label: "20" },
-            ]}
-            onChange={(value) =>
-              onChange({
-                ...settings,
-                training: {
-                  ...settings.training,
-                  durationMinutes: Number(value) as 5 | 10 | 15 | 20,
-                },
-              })
-            }
-          />
-          <PillGroup
-            label="Platz"
-            value={settings.training.space}
-            wrap
-            options={[
-              { id: "standing", label: "Stehend" },
-              { id: "small", label: "Kleiner Bereich" },
-              { id: "floor", label: "Boden erlaubt" },
-            ]}
-            onChange={(space: SpaceChoice) =>
-              onChange({ ...settings, training: { ...settings.training, space } })
-            }
-          />
-        </>
+        <p className="settings-alltag-copy">Morgen, nach dem Sitzen, Gehen und Abend startest du direkt im Widget.</p>
       )}
+
+      <PillGroup
+        label="Aktive Stunden"
+        value={settings.reminders.activeHours}
+        wrap
+        options={[
+          { id: "off", label: "Immer" },
+          { id: "8-18", label: "8–18" },
+          { id: "9-18", label: "9–18" },
+          { id: "10-19", label: "10–19" },
+        ]}
+        onChange={(activeHours: ActiveHoursPreset) =>
+          onChange({ ...settings, reminders: { ...settings.reminders, activeHours } })
+        }
+      />
 
       <PillGroup
         label="Darstellung"
@@ -373,27 +327,39 @@ export function SettingsSheet({
       />
 
       <div className="settings-group">
-        {settings.mode === "desk" ? (
-          <>
-            <ToggleRow
-              icon={<BellIcon />}
-              label="Ton"
-              checked={settings.desk.sound}
-              onChange={(sound) => {
-                onChange({ ...settings, desk: { ...settings.desk, sound } });
-                if (sound) {
-                  previewChime();
-                }
-              }}
-            />
-            <ToggleRow
-              icon={<ClockIcon />}
-              label="Heute pausieren"
-              checked={pausedToday}
-              onChange={onPauseToday}
-            />
-          </>
-        ) : null}
+        <ToggleRow
+          icon={<BellIcon />}
+          label="Ton"
+          checked={settings.desk.sound}
+          onChange={(sound) => {
+            onChange({ ...settings, desk: { ...settings.desk, sound } });
+            if (sound) {
+              previewChime();
+            }
+          }}
+        />
+        <ToggleRow
+          icon={<ClockIcon />}
+          label="Heute pausieren"
+          checked={pausedToday}
+          onChange={onPauseToday}
+        />
+        <ToggleRow
+          icon={<ClockIcon />}
+          label="Nach Abwesenheit neu"
+          checked={settings.reminders.resetAfterAway}
+          onChange={(resetAfterAway) =>
+            onChange({ ...settings, reminders: { ...settings.reminders, resetAfterAway } })
+          }
+        />
+        <ToggleRow
+          icon={<BellIcon />}
+          label="Bei Gesprächen halten"
+          checked={settings.reminders.holdDuringCalls}
+          onChange={(holdDuringCalls) =>
+            onChange({ ...settings, reminders: { ...settings.reminders, holdDuringCalls } })
+          }
+        />
         <ToggleRow
           icon={<PowerIcon />}
           label="Beim Start öffnen"
@@ -407,7 +373,7 @@ export function SettingsSheet({
           <ChartIcon />
         </span>
         <span className="settings-nav-copy">
-          <strong>Deine Bewegungsbilanz</strong>
+          <strong>Deine Woche</strong>
           <small>{balance.settingsSubtitle}</small>
         </span>
         <span className="settings-nav-chevron" aria-hidden="true">

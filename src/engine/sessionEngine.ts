@@ -13,6 +13,7 @@ export interface SessionState {
   routine: Exercise[];
   index: number;
   exerciseDurationMs: number;
+  blockDurationMs: number;
   exerciseEndsAt: number | null;
   sessionEndsAt: number | null;
   pausedExerciseRemainingMs: number | null;
@@ -26,6 +27,7 @@ export function createIdleSession(): SessionState {
     routine: [],
     index: 0,
     exerciseDurationMs: EXERCISE_DURATION_MS,
+    blockDurationMs: EXERCISE_DURATION_MS,
     exerciseEndsAt: null,
     sessionEndsAt: null,
     pausedExerciseRemainingMs: null,
@@ -33,9 +35,28 @@ export function createIdleSession(): SessionState {
   };
 }
 
-function sessionEndFrom(exerciseEndsAt: number, index: number, routineLength: number, durationMs: number): number {
-  const remainingAfterCurrent = Math.max(0, routineLength - index - 1);
-  return exerciseEndsAt + remainingAfterCurrent * durationMs;
+function durationForExercise(exercise: Exercise | undefined, fallbackMs: number): number {
+  if (exercise?.animation.source === "orb") {
+    return Math.max(1, exercise.durationSeconds) * 1000;
+  }
+  return fallbackMs;
+}
+
+function remainingAfter(routine: Exercise[], index: number, fallbackMs: number): number {
+  let total = 0;
+  for (let i = index + 1; i < routine.length; i += 1) {
+    total += durationForExercise(routine[i], fallbackMs);
+  }
+  return total;
+}
+
+function sessionEndFrom(
+  exerciseEndsAt: number,
+  index: number,
+  routine: Exercise[],
+  fallbackMs: number,
+): number {
+  return exerciseEndsAt + remainingAfter(routine, index, fallbackMs);
 }
 
 export function startSession(
@@ -48,15 +69,17 @@ export function startSession(
     throw new Error("Eine Session braucht mindestens eine Übung.");
   }
 
-  const exerciseEndsAt = now + exerciseDurationMs;
+  const currentDuration = durationForExercise(routine[0], exerciseDurationMs);
+  const exerciseEndsAt = now + currentDuration;
   return {
     status: "running",
     mode,
     routine,
     index: 0,
-    exerciseDurationMs,
+    exerciseDurationMs: currentDuration,
+    blockDurationMs: exerciseDurationMs,
     exerciseEndsAt,
-    sessionEndsAt: sessionEndFrom(exerciseEndsAt, 0, routine.length, exerciseDurationMs),
+    sessionEndsAt: sessionEndFrom(exerciseEndsAt, 0, routine, exerciseDurationMs),
     pausedExerciseRemainingMs: null,
     pausedSessionRemainingMs: null,
   };
@@ -87,7 +110,11 @@ export function getSessionRemainingMs(state: SessionState, now: number): number 
 }
 
 export function getSessionProgress(state: SessionState, now: number): number {
-  const total = state.routine.length * state.exerciseDurationMs;
+  const total = state.routine.reduce(
+    (sum, exercise, index) =>
+      sum + (index === state.index ? state.exerciseDurationMs : durationForExercise(exercise, state.blockDurationMs)),
+    0,
+  );
   if (total <= 0) {
     return 0;
   }
@@ -159,13 +186,15 @@ function advanceToIndex(state: SessionState, index: number, now: number): Sessio
     return completeSession(state);
   }
 
-  const exerciseEndsAt = now + state.exerciseDurationMs;
+  const nextDuration = durationForExercise(state.routine[index], state.blockDurationMs);
+  const exerciseEndsAt = now + nextDuration;
   return {
     ...state,
     status: "running",
     index,
+    exerciseDurationMs: nextDuration,
     exerciseEndsAt,
-    sessionEndsAt: sessionEndFrom(exerciseEndsAt, index, state.routine.length, state.exerciseDurationMs),
+    sessionEndsAt: sessionEndFrom(exerciseEndsAt, index, state.routine, state.blockDurationMs),
     pausedExerciseRemainingMs: null,
     pausedSessionRemainingMs: null,
   };
@@ -205,7 +234,7 @@ export function syncSession(state: SessionState, now: number): SessionState {
       return completeSession(state);
     }
     index += 1;
-    exerciseEndsAt += state.exerciseDurationMs;
+    exerciseEndsAt += durationForExercise(state.routine[index], state.blockDurationMs);
   }
 
   if (index === state.index && exerciseEndsAt === state.exerciseEndsAt) {
@@ -216,6 +245,7 @@ export function syncSession(state: SessionState, now: number): SessionState {
     ...state,
     index,
     exerciseEndsAt,
-    sessionEndsAt: sessionEndFrom(exerciseEndsAt, index, state.routine.length, state.exerciseDurationMs),
+    exerciseDurationMs: durationForExercise(state.routine[index], state.blockDurationMs),
+    sessionEndsAt: sessionEndFrom(exerciseEndsAt, index, state.routine, state.blockDurationMs),
   };
 }

@@ -3,6 +3,7 @@ interface HeaderProps {
   settingsOpen: boolean;
   balanceOpen: boolean;
   managerOpen: boolean;
+  everydayOpen: boolean;
   onToggleSettings: () => void;
   onBack: () => void;
   onHide: () => void;
@@ -42,10 +43,29 @@ export function Header({
   settingsOpen,
   balanceOpen,
   managerOpen,
+  everydayOpen,
   onToggleSettings,
   onBack,
   onHide,
 }: HeaderProps) {
+  if (everydayOpen) {
+    return (
+      <header className="widget-header is-panel" data-tauri-drag-region>
+        <div className="header-leading">
+          <button type="button" className="icon-button" onClick={onBack} aria-label="Zurück">
+            <BackIcon />
+          </button>
+          <span className="header-title" data-tauri-drag-region>
+            Alltag
+          </span>
+        </div>
+        <button type="button" className="icon-button" onClick={onHide} aria-label="Fenster ausblenden">
+          <CloseIcon />
+        </button>
+      </header>
+    );
+  }
+
   if (balanceOpen) {
     return (
       <header className="widget-header is-panel" data-tauri-drag-region>
@@ -54,7 +74,7 @@ export function Header({
             <BackIcon />
           </button>
           <span className="header-title" data-tauri-drag-region>
-            Bewegungsbilanz
+            Diese Woche
           </span>
         </div>
         <button type="button" className="icon-button" onClick={onHide} aria-label="Fenster ausblenden">

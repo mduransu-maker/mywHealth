@@ -1,4 +1,10 @@
-export type TrayAction = "start-break" | "pause-today" | "quit" | "show" | "open-settings";
+export type TrayAction =
+  | "start-break"
+  | "pause-today"
+  | "quit"
+  | "show"
+  | "open-settings"
+  | "call-hold";
 
 export interface WindowPosition {
   x: number;
@@ -10,6 +16,15 @@ export interface SchedulerStatus {
   nextBreakAt: number | null;
   pausedUntil: number | null;
   sessionActive: boolean;
+  away?: boolean;
+  callHeld?: boolean;
+  manualCallHold?: boolean;
+}
+
+export interface ReminderConfig {
+  resetAfterAway: boolean;
+  holdDuringCalls: boolean;
+  activeHours: "off" | "8-18" | "9-18" | "10-19";
 }
 
 export interface PlatformAdapter {
@@ -25,6 +40,8 @@ export interface PlatformAdapter {
   restoreWindowPosition(): Promise<void>;
   armBreakScheduler(intervalMs: number): Promise<void>;
   ensureBreakScheduler(intervalMs: number): Promise<void>;
+  configureReminders(config: ReminderConfig): Promise<void>;
+  setManualCallHold(held: boolean): Promise<void>;
   getSchedulerStatus(): Promise<SchedulerStatus>;
   snoozeBreak(delayMs: number): Promise<void>;
   pauseBreaksToday(): Promise<void>;

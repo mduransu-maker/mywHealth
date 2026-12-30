@@ -6,6 +6,11 @@ export function exercisesForMode(
   exercises: readonly Exercise[],
   mode: ExerciseMode,
 ): Exercise[] {
+  if (mode === "alltag") {
+    return exercises.filter(
+      (exercise) => exercise.mode.includes("alltag") || exercise.mode.includes("desk"),
+    );
+  }
   return exercises.filter((exercise) => exercise.mode.includes(mode));
 }
 

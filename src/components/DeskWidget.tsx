@@ -10,8 +10,9 @@ import {
   type WidgetLayout,
 } from "../app/widgetLayout";
 import type { AppSettings } from "../data/settings";
-import type { Exercise } from "../data/types";
+import type { EverydayRoutineId, Exercise } from "../data/types";
 import type { MovementBalance } from "../engine/dailyProgress";
+import type { WeekOverview } from "../engine/weeklyProgress";
 import type { SessionState } from "../engine/sessionEngine";
 import {
   currentExercise,
@@ -19,9 +20,11 @@ import {
   getSessionProgress,
 } from "../engine/sessionEngine";
 import type { PlatformAdapter } from "../platform/types";
+import { AmbientOrb } from "./AmbientOrb";
 import { Completion } from "./Completion";
 import { Controls } from "./Controls";
 import { CountdownRing } from "./CountdownRing";
+import { EverydaySheet } from "./EverydaySheet";
 import { Header } from "./Header";
 import { IdleState } from "./IdleState";
 import { MovementBalanceView } from "./MovementBalanceView";
@@ -41,6 +44,13 @@ interface DeskWidgetProps {
   settingsOpen: boolean;
   balanceOpen: boolean;
   balance: MovementBalance;
+  week: WeekOverview;
+  everydayOpen: boolean;
+  callHeld: boolean;
+  onOpenEveryday: () => void;
+  onCloseEveryday: () => void;
+  onStartEveryday: (id: EverydayRoutineId) => void;
+  onToggleCallHold: () => void;
   onOpenBalanceFromIdle: () => void;
   onOpenBalanceFromSettings: () => void;
   onCloseBalance: () => void;
@@ -71,6 +81,13 @@ export function DeskWidget({
   settingsOpen,
   balanceOpen,
   balance,
+  week,
+  everydayOpen,
+  callHeld,
+  onOpenEveryday,
+  onCloseEveryday,
+  onStartEveryday,
+  onToggleCallHold,
   onOpenBalanceFromIdle,
   onOpenBalanceFromSettings,
   onCloseBalance,
@@ -93,7 +110,9 @@ export function DeskWidget({
   const exercise = currentExercise(session) ?? previewExercise;
   const playing = session.status === "running";
   const counter =
-    showPlayer && !settingsOpen && !balanceOpen ? `${session.index + 1} / ${session.routine.length}` : null;
+    showPlayer && !settingsOpen && !balanceOpen && !everydayOpen
+      ? `${session.index + 1} / ${session.routine.length}`
+      : null;
   const canOpenSettings = settingsAreAccessible(session.status);
   const layout = resolveWidgetLayout({
     status: session.status,
@@ -103,6 +122,7 @@ export function DeskWidget({
     windowSize: settings.windowSize,
     balanceOpen,
     exerciseManagerOpen: settingsOpen && exerciseManagerOpen,
+    everydayOpen,
   });
   const [chromeLayout, setChromeLayout] = useState<WidgetLayout>(layout);
   const windowSizeRef = useRef({ width: layout.width, height: layout.height });
@@ -232,9 +252,14 @@ export function DeskWidget({
         counter={counter}
         settingsOpen={settingsOpen && !balanceOpen}
         balanceOpen={balanceOpen}
+        everydayOpen={everydayOpen}
         managerOpen={settingsOpen && exerciseManagerOpen && !balanceOpen}
         onToggleSettings={canOpenSettings ? onToggleSettings : () => undefined}
         onBack={() => {
+          if (everydayOpen) {
+            onCloseEveryday();
+            return;
+          }
           if (balanceOpen) {
             onCloseBalance();
             return;
@@ -246,8 +271,10 @@ export function DeskWidget({
         onHide={onHide}
       />
 
-      {balanceOpen ? (
-        <MovementBalanceView balance={balance} />
+      {everydayOpen ? (
+        <EverydaySheet onStart={onStartEveryday} />
+      ) : balanceOpen ? (
+        <MovementBalanceView balance={balance} week={week} />
       ) : settingsOpen && canOpenSettings ? (
         <SettingsSheet
           exercises={exercises}
@@ -272,11 +299,20 @@ export function DeskWidget({
             remainingMs={getExerciseRemainingMs(session, now)}
             durationMs={session.exerciseDurationMs}
           >
-            <SilhouettePlayer
-              animation={exercise.animation}
-              playing={playing}
-              label={exercise.nameDe}
-            />
+            {exercise.animation.source === "orb" ? (
+              <AmbientOrb
+                kind={exercise.id === "walk-timer" ? "walk" : "breath"}
+                playing={playing}
+                label={exercise.nameDe}
+                now={now}
+              />
+            ) : (
+              <SilhouettePlayer
+                animation={exercise.animation}
+                playing={playing}
+                label={exercise.nameDe}
+              />
+            )}
           </CountdownRing>
           <div className="exercise-copy">
             <h1>{exercise.nameDe}</h1>
@@ -287,15 +323,20 @@ export function DeskWidget({
         <IdleState
           settings={settings}
           pausedToday={pausedToday}
+          nextBreakLabel={nextBreakLabel}
+          callHeld={callHeld}
           onOpenBalance={onOpenBalanceFromIdle}
+          onStartEveryday={onStartEveryday}
+          onToggleCallHold={onToggleCallHold}
         />
       )}
 
-      {settingsOpen || balanceOpen ? null : (
+      {settingsOpen || balanceOpen || everydayOpen ? null : (
         <div className={`controls-slot ${chromeLayout.showSessionControls ? "is-visible" : "is-collapsed"}`}>
           <Controls
             status={session.status}
             onStart={onStart}
+            onOpenEveryday={onOpenEveryday}
             onPause={onPause}
             onResume={onResume}
             onSkip={onSkip}
