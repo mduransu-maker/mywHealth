@@ -23,9 +23,10 @@ microfit/
 
 Die Fachlogik bleibt von der Oberfläche getrennt:
 
-- `src/data/` beschreibt Übungen inklusive `mode: ("desk" | "training")[]`, Fokus, Equipment und Platzbedarf.
+- `src/data/` beschreibt Übungen inklusive `mode: ("desk" | "alltag" | "training")[]`. Alte Training-Einstellungen bleiben ladbar, die Oberfläche zeigt Alltag statt Equipment.
 - `src/engine/sessionEngine.ts` steuert Start, Pause, Weiter, Überspringen, Beenden und Abschluss.
-- `src/engine/routineGenerator.ts` filtert Desk- und Training-Routinen nach Modus, Gerät, Fokus und Platz und vermeidet direkte Wiederholungen.
+- `src/engine/routineGenerator.ts` baut Desk-Pausen, beginnt jede Pause mit einer aktiven Beinbewegung und vermeidet direkte Wiederholungen.
+- `src/engine/everydayRoutines.ts` liefert wechselnde Alltagsabläufe für den Morgen, nach dem Sitzen, Gehen und den Abend. Schreibtischpausen enden mit einem kurzen Blick in die Ferne.
 - `src/engine/scheduler.ts` plant Erinnerungen über absolute Zielzeitpunkte.
 - `src/animation/` spielt die drei Flow-Frames als ruhige Crossfade-Schleife `1 → 2 → 3 → 2 → 1` ab und pausiert mit der Session.
 - `src/platform/` kapselt `hide()`, `show()`, Drag-Region, Tray-Ereignisse und lokale Speicherung. Im Browser greift ein Fallback.
@@ -94,13 +95,14 @@ Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` auf jedem Space, 
 
 - Schreibtisch-Übungen ohne Equipment und ohne Boden, mit lokalen Flow-Silhouetten
 - Einstellbar: Intervall Aus/30/45/60 Min, Dauer 3/5/8 Min, Blocklänge 20/30/45 s, Ton, Start bei Login, Fenstergröße und einzelne Übungen
-- Faire Tagesrotation: zuerst kommen Übungen, die heute noch nicht dran waren. Ein Klick auf den Orb zeigt die ruhige Tagesbilanz.
+- Faire Tagesrotation: zuerst kommen Übungen, die heute noch nicht dran waren. Jede Schreibtischpause beginnt mit einer aktiven Beinbewegung. Ein Klick auf den Orb zeigt die ruhige Wochenbilanz.
+- Erinnerungen können nach Abwesenheit neu starten, während Gesprächen warten und auf aktive Stunden begrenzt werden.
 - Manueller Start im Leerlauf über **Pause starten**, plus Pause, +5 Min (blendet das Fenster aus und erinnert nach 5 Minuten erneut), Überspringen und Beenden
 - Animationen aus dem [Flow Exercise Dataset](https://github.com/ozansozuozgit/flow-exercise-dataset): Daten MIT, Artwork CC0-1.0. Hinweise in `public/flow/`
 - `scripts/prepare-flow-assets.py` rastert die Frames, behält die inneren Konturen der Originale und färbt jede Silhouette einheitlich `#F4F2ED`
 
 Die Übungstexte sind vorläufig und bewusst knapp gehalten. Sie ersetzen keine fachliche Prüfung und enthalten keine medizinischen Wirkversprechen.
 
-## Training Mode
+## Alltag
 
-Training Mode nutzt denselben Player und filtert nach Gerät (`Ohne`, `Band`, `Hanteln`, `Beides`), Fokus, Dauer und Platz. Die Einstellungen liegen im Widget unter dem Zahnrad links in der Kopfzeile.
+Alltag ersetzt den früheren Training Mode. Statt Band, Hanteln und Fokusfiltern gibt es ruhige Abläufe: **Eine Minute**, **Am Morgen**, **Nach dem Sitzen**, **Spaziergang** und **Zum Abend**. Die Startseite schlägt je nach Tageszeit einen davon vor. Nach dem Sitzen bleibt die Folge auf dem Boden, sobald sie dort angekommen ist. Gehen, Atmen und der abschließende Fernblick nutzen den abstrakten Orb.

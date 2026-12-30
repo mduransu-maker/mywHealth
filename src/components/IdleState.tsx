@@ -1,36 +1,55 @@
 import type { AppSettings } from "../data/settings";
+import type { EverydayRoutineId } from "../data/types";
+import { daySuggestion } from "../engine/everydayRoutines";
 
 interface IdleStateProps {
   settings: AppSettings;
   pausedToday: boolean;
+  nextBreakLabel: string;
+  returnedRecently: boolean;
+  now: number;
   onOpenBalance: () => void;
+  onStartEveryday: (id: EverydayRoutineId) => void;
 }
 
-const EQUIPMENT_LABEL = {
-  none: "Ohne Geräte",
-  band: "Band",
-  dumbbells: "Hanteln",
-  both: "Band und Hanteln",
-} as const;
-
-export function IdleState({ settings, pausedToday, onOpenBalance }: IdleStateProps) {
-  const summary =
-    settings.mode === "desk"
-      ? `${settings.desk.durationMinutes} Min · Schreibtisch`
-      : `${settings.training.durationMinutes} Min · ${EQUIPMENT_LABEL[settings.training.equipment]}`;
+export function IdleState({
+  settings,
+  pausedToday,
+  nextBreakLabel,
+  returnedRecently,
+  now,
+  onOpenBalance,
+  onStartEveryday,
+}: IdleStateProps) {
+  const suggestion = daySuggestion(new Date(now), returnedRecently);
+  const summary = pausedToday
+    ? "Heute pausiert"
+    : returnedRecently
+      ? "Wieder da"
+      : settings.mode === "alltag"
+        ? "Ruhig weiter"
+        : `${settings.desk.durationMinutes} Min · Schreibtisch`;
 
   return (
     <section className="idle-state">
       <button
         type="button"
         className="idle-mark"
-        aria-label="Tagesbilanz anzeigen"
+        aria-label="Wochenbilanz anzeigen"
         onClick={onOpenBalance}
       >
         <span />
       </button>
       <h1>MicroFit</h1>
-      <p>{pausedToday ? "Heute pausiert" : summary}</p>
+      <p>{summary}</p>
+      <p className="idle-next">{nextBreakLabel}</p>
+      <button
+        type="button"
+        className="idle-suggestion"
+        onClick={() => onStartEveryday(suggestion.id)}
+      >
+        {suggestion.label}
+      </button>
     </section>
   );
 }

@@ -9,7 +9,13 @@ import {
   WINDOW_POSITION_SAVE_DEBOUNCE_MS,
 } from "../app/windowPosition";
 import { STORAGE_KEYS, storageKey } from "./storage";
-import type { PlatformAdapter, SchedulerStatus, TrayAction, WindowPosition } from "./types";
+import type {
+  PlatformAdapter,
+  ReminderConfig,
+  SchedulerStatus,
+  TrayAction,
+  WindowPosition,
+} from "./types";
 
 function isTrayAction(value: string): value is TrayAction {
   return (
@@ -17,7 +23,8 @@ function isTrayAction(value: string): value is TrayAction {
     value === "pause-today" ||
     value === "quit" ||
     value === "show" ||
-    value === "open-settings"
+    value === "open-settings" ||
+    value === "call-hold"
   );
 }
 
@@ -83,6 +90,16 @@ export function createTauriPlatform(): PlatformAdapter {
     },
     async ensureBreakScheduler(intervalMs) {
       await invoke("scheduler_ensure_armed", { intervalMs });
+    },
+    async configureReminders(config: ReminderConfig) {
+      await invoke("scheduler_configure", {
+        resetAfterAway: config.resetAfterAway,
+        holdDuringCalls: config.holdDuringCalls,
+        activeHours: config.activeHours,
+      });
+    },
+    async setManualCallHold(held: boolean) {
+      await invoke("scheduler_set_manual_call_hold", { held });
     },
     async getSchedulerStatus() {
       return invoke<SchedulerStatus>("scheduler_status");

@@ -5,7 +5,8 @@
     "nameDe": "Nackenneigung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -47,7 +48,8 @@
     "nameDe": "Nackendehnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -89,7 +91,8 @@
     "nameDe": "Handgelenk-Dehnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -132,7 +135,8 @@
     "name": "Seated Lower Back Stretch",
     "nameDe": "Sitzende Vorbeuge",
     "mode": [
-      "desk"
+      "desk",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -175,7 +179,8 @@
     "name": "Chair Leg Extended Stretch",
     "nameDe": "Beinstreckung im Sitzen",
     "mode": [
-      "desk"
+      "desk",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -219,7 +224,8 @@
     "nameDe": "Brustöffnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -263,7 +269,8 @@
     "nameDe": "Schulterdehnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -307,7 +314,8 @@
     "nameDe": "Wadenheben",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -390,7 +398,8 @@
     "nameDe": "Seitneigung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -434,7 +443,8 @@
     "nameDe": "Trizepsdehnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -477,7 +487,8 @@
     "name": "Seated Calf Stretch",
     "nameDe": "Wadendehnung im Sitzen",
     "mode": [
-      "desk"
+      "desk",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -519,7 +530,8 @@
     "nameDe": "Seitbeuge",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -561,7 +573,8 @@
     "nameDe": "Wadendehnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -602,7 +615,8 @@
     "name": "Seated Leg Raise",
     "nameDe": "Beinheben im Sitzen",
     "mode": [
-      "desk"
+      "desk",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -646,7 +660,8 @@
     "nameDe": "Wandsitz-Marsch",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -690,7 +705,8 @@
     "nameDe": "Unterstützte Kniebeuge",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -734,7 +750,8 @@
     "nameDe": "Schulter- & Brustöffnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -778,7 +795,8 @@
     "nameDe": "Nach oben strecken",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -822,7 +840,8 @@
     "nameDe": "Schulter- & Rückenöffnung",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -867,7 +886,8 @@
     "nameDe": "Fußkreisen",
     "mode": [
       "desk",
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -1079,7 +1099,8 @@
     "name": "Dead Bug",
     "nameDe": "Dead Bug",
     "mode": [
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -1119,7 +1140,8 @@
     "name": "Low Glute Bridge",
     "nameDe": "Gesäßbrücke",
     "mode": [
-      "training"
+      "training",
+      "alltag"
     ],
     "equipment": [
       "none"
@@ -2066,6 +2088,470 @@
         "/flow/0300/frame-00.png",
         "/flow/0300/frame-01.png",
         "/flow/0300/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "butterfly-pose",
+    "name": "Butterfly Yoga Pose",
+    "nameDe": "Schmetterling",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "hip_mobility",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "hamstrings"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Fußsohlen zusammen, Knie sinken lassen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1494",
+      "frames": [
+        "/flow/1494/frame-00.png",
+        "/flow/1494/frame-01.png",
+        "/flow/1494/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "kneeling-side-reach",
+    "name": "Kneeling Side Reach",
+    "nameDe": "Seitneigung im Knien",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lateral_flexion",
+    "primaryTargets": [
+      "lats"
+    ],
+    "secondaryTargets": [
+      "obliques"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Im Knien zur Seite lang werden.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1346",
+      "frames": [
+        "/flow/1346/frame-00.png",
+        "/flow/1346/frame-01.png",
+        "/flow/1346/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "sphinx-pose",
+    "name": "Sphinx",
+    "nameDe": "Sphinx",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "spinal_extension",
+    "primaryTargets": [
+      "back"
+    ],
+    "secondaryTargets": [],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Unterarme ablegen, Brust sanft heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1362",
+      "frames": [
+        "/flow/1362/frame-00.png",
+        "/flow/1362/frame-01.png",
+        "/flow/1362/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-spine-stretch",
+    "name": "Spine Stretch",
+    "nameDe": "Sitzende Aufrichtung",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "spinal_extension",
+    "primaryTargets": [
+      "back"
+    ],
+    "secondaryTargets": [],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht sitzen, Brustbein sanft heben.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1363",
+      "frames": [
+        "/flow/1363/frame-00.png",
+        "/flow/1363/frame-01.png",
+        "/flow/1363/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "pelvic-tilt",
+    "name": "Pelvic Tilt",
+    "nameDe": "Becken kippen",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "pelvic_mobility",
+    "primaryTargets": [
+      "core"
+    ],
+    "secondaryTargets": [
+      "lower_back"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Rückenlage, Becken ruhig kippen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "3147",
+      "frames": [
+        "/flow/3147/frame-00.png",
+        "/flow/3147/frame-01.png",
+        "/flow/3147/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "standing-pelvic-tilt",
+    "name": "Standing Pelvic Tilt",
+    "nameDe": "Becken im Stand",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "pelvic_mobility",
+    "primaryTargets": [
+      "back"
+    ],
+    "secondaryTargets": [
+      "core"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Im Stand das Becken sanft kippen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1364",
+      "frames": [
+        "/flow/1364/frame-00.png",
+        "/flow/1364/frame-01.png",
+        "/flow/1364/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-glute-stretch",
+    "name": "Seated Glute Stretch",
+    "nameDe": "Gesäß im Sitzen",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "hip_mobility",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ein Bein anwinkeln, sanft heranziehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1424",
+      "frames": [
+        "/flow/1424/frame-00.png",
+        "/flow/1424/frame-01.png",
+        "/flow/1424/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "seated-spinal-twist",
+    "name": "Seated Spinal Twist",
+    "nameDe": "Sitzende Drehung",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "spinal_rotation",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "back"
+    ],
+    "position": "seated",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Aufrecht sitzen, sanft zur Seite drehen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "2567",
+      "frames": [
+        "/flow/2567/frame-00.png",
+        "/flow/2567/frame-01.png",
+        "/flow/2567/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "supine-twist",
+    "name": "Iron Cross Stretch",
+    "nameDe": "Ruhige Drehung",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "spinal_rotation",
+    "primaryTargets": [
+      "glutes"
+    ],
+    "secondaryTargets": [
+      "lower_back"
+    ],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "core"
+    ],
+    "durationSeconds": 30,
+    "cue": "Rückenlage, Knie langsam zur Seite.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1419",
+      "frames": [
+        "/flow/1419/frame-00.png",
+        "/flow/1419/frame-01.png",
+        "/flow/1419/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "half-kneeling-stretch",
+    "name": "Runners Stretch",
+    "nameDe": "Ausfallschritt-Dehnung",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "hip_flexor",
+    "primaryTargets": [
+      "hamstrings"
+    ],
+    "secondaryTargets": [
+      "glutes"
+    ],
+    "position": "standing",
+    "space": "small",
+    "intensity": "low",
+    "focus": [
+      "mobility",
+      "lower_body"
+    ],
+    "durationSeconds": 30,
+    "cue": "Ein Bein zurück, Hüfte sanft nach vorn.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1585",
+      "frames": [
+        "/flow/1585/frame-00.png",
+        "/flow/1585/frame-01.png",
+        "/flow/1585/frame-02.png"
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "frameDurationMs": 1100
+    }
+  },
+  {
+    "id": "side-lying-reach",
+    "name": "Side Lying Floor Stretch",
+    "nameDe": "Seitlage öffnen",
+    "mode": [
+      "alltag"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movementPattern": "lateral_flexion",
+    "primaryTargets": [
+      "lats"
+    ],
+    "secondaryTargets": [],
+    "position": "floor",
+    "space": "floor",
+    "intensity": "low",
+    "focus": [
+      "mobility"
+    ],
+    "durationSeconds": 30,
+    "cue": "Seitlage, den oberen Arm lang machen.",
+    "animation": {
+      "source": "flow",
+      "sourceId": "1358",
+      "frames": [
+        "/flow/1358/frame-00.png",
+        "/flow/1358/frame-01.png",
+        "/flow/1358/frame-02.png"
       ],
       "sequence": [
         0,

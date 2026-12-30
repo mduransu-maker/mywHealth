@@ -49,6 +49,7 @@ describe("ui flow", () => {
     expect(trayActionEffect("open-settings")).toEqual({ type: "open-settings" });
     expect(trayActionEffect("start-break")).toEqual({ type: "start-break" });
     expect(trayActionEffect("pause-today")).toEqual({ type: "toggle-pause-today" });
+    expect(trayActionEffect("call-hold")).toEqual({ type: "toggle-call-hold" });
     expect(trayActionEffect("quit")).toEqual({ type: "quit" });
     expect(nextPausedToday(false)).toBe(true);
     expect(nextPausedToday(true)).toBe(false);

@@ -1,4 +1,4 @@
-use chrono::{Duration as ChronoDuration, Local, TimeZone};
+use chrono::{Duration as ChronoDuration, Local, TimeZone, Timelike};
 use serde::Serialize;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
@@ -7,7 +7,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::MenuItem;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
+use crate::presence::{display_held_awake, idle_ms, microphone_active};
+
 pub const DEFAULT_INTERVAL_MS: u64 = 45 * 60 * 1000;
+const AWAY_RESET_MS: u64 = 5 * 60 * 1000;
+const CALL_GRACE_MS: u64 = 60 * 1000;
+const AUTO_CALL_HOLD_MAX_MS: u64 = 20 * 60 * 1000;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +21,10 @@ pub struct SchedulerSnapshot {
     pub next_break_at: Option<u64>,
     pub paused_until: Option<u64>,
     pub session_active: bool,
+    pub away: bool,
+    pub call_held: bool,
+    pub manual_call_hold: bool,
+    pub returned_recently: bool,
 }
 
 pub struct SchedulerState {
@@ -23,6 +32,17 @@ pub struct SchedulerState {
     pub next_break_at: Option<u64>,
     pub paused_until: Option<u64>,
     pub session_active: bool,
+    pub reset_after_away: bool,
+    pub hold_during_calls: bool,
+    pub active_start_hour: Option<u32>,
+    pub active_end_hour: Option<u32>,
+    pub away: bool,
+    pub microphone_active: bool,
+    pub display_held_awake: bool,
+    pub manual_call_hold: bool,
+    pub call_hold_until: Option<u64>,
+    pub mic_hold_started_at: Option<u64>,
+    pub returned_at: Option<u64>,
 }
 
 pub struct TrayStatusItem(pub MenuItem<Wry>);
@@ -34,6 +54,17 @@ impl Default for SchedulerState {
             next_break_at: None,
             paused_until: None,
             session_active: false,
+            reset_after_away: true,
+            hold_during_calls: true,
+            active_start_hour: None,
+            active_end_hour: None,
+            away: false,
+            microphone_active: false,
+            display_held_awake: false,
+            manual_call_hold: false,
+            call_hold_until: None,
+            mic_hold_started_at: None,
+            returned_at: None,
         }
     }
 }
@@ -45,6 +76,10 @@ impl SchedulerState {
             next_break_at: self.next_break_at,
             paused_until: self.paused_until,
             session_active: self.session_active,
+            away: self.away,
+            call_held: call_held(self, now_ms()),
+            manual_call_hold: self.manual_call_hold,
+            returned_recently: matches!(self.returned_at, Some(at) if now_ms().saturating_sub(at) < 8 * 60 * 1000),
         }
     }
 }
@@ -81,8 +116,56 @@ fn reminders_enabled(state: &SchedulerState) -> bool {
     state.interval_ms > 0
 }
 
+fn within_active_hours(state: &SchedulerState) -> bool {
+    match (state.active_start_hour, state.active_end_hour) {
+        (Some(start), Some(end)) => {
+            let hour = Local::now().hour();
+            hour >= start && hour < end
+        }
+        _ => true,
+    }
+}
+
+fn next_active_start_ms(state: &SchedulerState) -> Option<u64> {
+    let start = state.active_start_hour?;
+    let now = Local::now();
+    let today = now.date_naive().and_hms_opt(start, 0, 0)?;
+    let today_ms = Local.from_local_datetime(&today).single()?.timestamp_millis() as u64;
+    if now_ms() < today_ms {
+        return Some(today_ms);
+    }
+    let tomorrow = (now.date_naive() + ChronoDuration::days(1)).and_hms_opt(start, 0, 0)?;
+    Local
+        .from_local_datetime(&tomorrow)
+        .single()
+        .map(|dt| dt.timestamp_millis() as u64)
+}
+
+fn auto_mic_hold(state: &SchedulerState, now: u64) -> bool {
+    if !state.hold_during_calls || !state.microphone_active {
+        return false;
+    }
+    match state.mic_hold_started_at {
+        Some(started) => now.saturating_sub(started) < AUTO_CALL_HOLD_MAX_MS,
+        None => true,
+    }
+}
+
+fn call_held(state: &SchedulerState, now: u64) -> bool {
+    if state.manual_call_hold || auto_mic_hold(state, now) {
+        return true;
+    }
+    matches!(state.call_hold_until, Some(until) if now < until)
+}
+
 fn is_due(state: &SchedulerState, now: u64) -> bool {
-    if !reminders_enabled(state) || state.session_active || is_paused(state, now) {
+    if !reminders_enabled(state)
+        || state.session_active
+        || is_paused(state, now)
+        || state.away
+        || call_held(state, now)
+        || !within_active_hours(state)
+    {
         return false;
     }
     matches!(state.next_break_at, Some(target) if now >= target)
@@ -94,6 +177,15 @@ pub fn format_next_break_label(state: &SchedulerState, now: u64) -> String {
     }
     if is_paused(state, now) {
         return "Heute pausiert".to_string();
+    }
+    if state.away {
+        return "Abwesend · Timer ruht".to_string();
+    }
+    if call_held(state, now) {
+        return "Gespräch · Pause wartet".to_string();
+    }
+    if !within_active_hours(state) {
+        return "Außerhalb der aktiven Stunden".to_string();
     }
     match state.next_break_at {
         Some(target) if target > now => {
@@ -120,6 +212,10 @@ fn arm_from_now(state: &mut SchedulerState, now: u64) {
         state.next_break_at = None;
         return;
     }
+    if !within_active_hours(state) {
+        state.next_break_at = next_active_start_ms(state);
+        return;
+    }
     state.next_break_at = Some(now + state.interval_ms);
 }
 
@@ -136,8 +232,50 @@ fn arm_if_needed(state: &mut SchedulerState, now: u64) {
             state.paused_until = None;
         }
     }
+    if !within_active_hours(state) {
+        state.next_break_at = next_active_start_ms(state);
+        return;
+    }
     if state.next_break_at.is_none() {
         state.next_break_at = Some(now + state.interval_ms);
+    }
+}
+
+fn apply_presence(state: &mut SchedulerState, now: u64) {
+    let idle = idle_ms();
+    let mic = microphone_active();
+    let display_awake = display_held_awake();
+    let was_held = call_held(state, now);
+    if mic && state.mic_hold_started_at.is_none() {
+        state.mic_hold_started_at = Some(now);
+    }
+    if !mic {
+        state.mic_hold_started_at = None;
+    }
+    state.microphone_active = mic;
+    state.display_held_awake = display_awake;
+    let now_held = state.manual_call_hold || auto_mic_hold(state, now);
+
+    if state.reset_after_away && idle >= AWAY_RESET_MS && !display_awake {
+        state.away = true;
+    } else if state.away && (idle < 2_000 || display_awake) {
+        state.away = false;
+        state.returned_at = Some(now);
+        arm_from_now(state, now);
+    } else if !state.reset_after_away {
+        state.away = false;
+    }
+
+    if was_held && !now_held {
+        state.call_hold_until = Some(now + CALL_GRACE_MS);
+    }
+    if now_held {
+        state.call_hold_until = None;
+    }
+    if let Some(until) = state.call_hold_until {
+        if now >= until {
+            state.call_hold_until = None;
+        }
     }
 }
 
@@ -203,6 +341,7 @@ pub fn spawn_break_loop(app: AppHandle) {
                 let state = app.state::<Mutex<SchedulerState>>();
                 let mut guard = lock_state(&state);
                 let now = now_ms();
+                apply_presence(&mut guard, now);
                 arm_if_needed(&mut guard, now);
 
                 if is_due(&guard, now) {
@@ -247,6 +386,62 @@ pub fn scheduler_ensure_armed(
 ) -> Result<SchedulerSnapshot, String> {
     let mut guard = lock_state(&state);
     apply_interval(&mut guard, interval_ms, now_ms(), false);
+    let snapshot = guard.snapshot();
+    drop(guard);
+    update_tray_status(&app);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn scheduler_configure(
+    reset_after_away: bool,
+    hold_during_calls: bool,
+    active_hours: String,
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<SchedulerState>>,
+) -> Result<SchedulerSnapshot, String> {
+    let mut guard = lock_state(&state);
+    guard.reset_after_away = reset_after_away;
+    guard.hold_during_calls = hold_during_calls;
+    match active_hours.as_str() {
+        "8-18" => {
+            guard.active_start_hour = Some(8);
+            guard.active_end_hour = Some(18);
+        }
+        "9-18" => {
+            guard.active_start_hour = Some(9);
+            guard.active_end_hour = Some(18);
+        }
+        "10-19" => {
+            guard.active_start_hour = Some(10);
+            guard.active_end_hour = Some(19);
+        }
+        _ => {
+            guard.active_start_hour = None;
+            guard.active_end_hour = None;
+        }
+    }
+    arm_if_needed(&mut guard, now_ms());
+    let snapshot = guard.snapshot();
+    drop(guard);
+    update_tray_status(&app);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn scheduler_set_manual_call_hold(
+    held: bool,
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<SchedulerState>>,
+) -> Result<SchedulerSnapshot, String> {
+    let mut guard = lock_state(&state);
+    let now = now_ms();
+    let was_held = call_held(&guard, now);
+    guard.manual_call_hold = held;
+    let now_held = call_held(&guard, now);
+    if was_held && !now_held {
+        guard.call_hold_until = Some(now + CALL_GRACE_MS);
+    }
     let snapshot = guard.snapshot();
     drop(guard);
     update_tray_status(&app);
@@ -312,7 +507,7 @@ pub fn scheduler_acknowledge(
     }
     guard.session_active = false;
     if guard.paused_until.is_none() && reminders_enabled(&guard) {
-        guard.next_break_at = Some(now + guard.interval_ms);
+        arm_from_now(&mut guard, now);
     } else if !reminders_enabled(&guard) {
         guard.next_break_at = None;
     }
@@ -420,5 +615,14 @@ mod tests {
         assert_eq!(state.next_break_at, Some(2_000 + 5 * 60 * 1000));
         assert!(!is_due(&state, 2_000));
         assert!(is_due(&state, 2_000 + 5 * 60 * 1000));
+    }
+
+    #[test]
+    fn call_hold_blocks_due_breaks() {
+        let mut state = SchedulerState::default();
+        state.next_break_at = Some(5_000);
+        state.manual_call_hold = true;
+        assert!(!is_due(&state, 10_000));
+        assert_eq!(format_next_break_label(&state, 10_000), "Gespräch · Pause wartet");
     }
 }

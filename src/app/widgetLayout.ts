@@ -10,14 +10,15 @@ export const CHROME_TRANSITION_MS = 260;
 export const WINDOW_SHRINK_DELAY_MS = 280;
 
 export const WINDOW_HEIGHT = {
-  idle: 348,
-  movementBalance: 548,
+  idle: 420,
+  movementBalance: 640,
   completed: 300,
   runningCollapsed: 412,
   runningExpanded: 512,
-  settingsDesk: 1020,
-  settingsTraining: 1140,
+  settingsDesk: 1180,
+  settingsAlltag: 980,
   settingsExercises: 640,
+  everyday: 520,
 } as const;
 
 export type WidgetChrome = "collapsed" | "expanded";
@@ -28,8 +29,9 @@ export type WidgetLayoutName =
   | "running-collapsed"
   | "running-expanded"
   | "settings-desk"
-  | "settings-training"
-  | "settings-exercises";
+  | "settings-alltag"
+  | "settings-exercises"
+  | "everyday";
 
 export interface WidgetLayoutInput {
   status: SessionStatus;
@@ -39,6 +41,7 @@ export interface WidgetLayoutInput {
   windowSize?: WindowSizePreset;
   balanceOpen?: boolean;
   exerciseManagerOpen?: boolean;
+  everydayOpen?: boolean;
 }
 
 export interface WidgetLayout {
@@ -73,6 +76,15 @@ function layoutSize(
 export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
   const preset = input.windowSize ?? "normal";
 
+  if (input.everydayOpen) {
+    return {
+      name: "everyday",
+      chrome: "expanded",
+      ...layoutSize(preset, WINDOW_HEIGHT.everyday),
+      showSessionControls: false,
+    };
+  }
+
   if (input.balanceOpen) {
     return {
       name: "movement-balance",
@@ -91,11 +103,11 @@ export function resolveWidgetLayout(input: WidgetLayoutInput): WidgetLayout {
         showSessionControls: false,
       };
     }
-    const training = input.mode === "training";
+    const alltag = input.mode === "alltag" || input.mode === "training";
     return {
-      name: training ? "settings-training" : "settings-desk",
+      name: alltag ? "settings-alltag" : "settings-desk",
       chrome: "expanded",
-      ...layoutSize(preset, training ? WINDOW_HEIGHT.settingsTraining : WINDOW_HEIGHT.settingsDesk),
+      ...layoutSize(preset, alltag ? WINDOW_HEIGHT.settingsAlltag : WINDOW_HEIGHT.settingsDesk),
       showSessionControls: false,
     };
   }

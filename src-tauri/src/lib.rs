@@ -1,11 +1,13 @@
+mod presence;
 mod scheduler;
 #[cfg(target_os = "macos")]
 mod macos;
 
 use scheduler::{
-    arm_scheduler_on_launch, quit_app, scheduler_acknowledge, scheduler_arm, scheduler_ensure_armed,
-    scheduler_pause_today, scheduler_resume_today, scheduler_set_session_active, scheduler_snooze,
-    scheduler_status, spawn_break_loop, SchedulerState, TrayStatusItem,
+    arm_scheduler_on_launch, quit_app, scheduler_acknowledge, scheduler_arm, scheduler_configure,
+    scheduler_ensure_armed, scheduler_pause_today, scheduler_resume_today,
+    scheduler_set_manual_call_hold, scheduler_set_session_active, scheduler_snooze, scheduler_status,
+    spawn_break_loop, SchedulerState, TrayStatusItem,
 };
 use std::sync::Mutex;
 use tauri::{
@@ -114,6 +116,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             scheduler_arm,
             scheduler_ensure_armed,
+            scheduler_configure,
+            scheduler_set_manual_call_hold,
             scheduler_snooze,
             scheduler_pause_today,
             scheduler_resume_today,
@@ -140,10 +144,12 @@ pub fn run() {
             let start = MenuItem::with_id(app, "start-break", "Pause starten", true, None::<&str>)?;
             let pause_today =
                 MenuItem::with_id(app, "pause-today", "Heute pausieren", true, None::<&str>)?;
+            let call_hold =
+                MenuItem::with_id(app, "call-hold", "Im Gespräch", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
             let menu = Menu::with_items(
                 app,
-                &[&status, &open, &settings, &start, &pause_today, &quit],
+                &[&status, &open, &settings, &start, &pause_today, &call_hold, &quit],
             )?;
 
             app.manage(TrayStatusItem(status));
@@ -157,6 +163,9 @@ pub fn run() {
                     "open-settings" => show_from_tray(app, "open-settings"),
                     "start-break" => show_from_tray(app, "start-break"),
                     "pause-today" => show_from_tray(app, "pause-today"),
+                    "call-hold" => {
+                        let _ = app.emit("tray-action", "call-hold");
+                    }
                     "quit" => {
                         app.exit(0);
                     }

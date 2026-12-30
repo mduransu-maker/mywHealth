@@ -1,3 +1,11 @@
+import type { ActiveHoursPreset } from "../data/types";
+import {
+  AWAY_RESET_MS,
+  CALL_GRACE_MS,
+  callHoldActive,
+  isWithinActiveHours,
+  nextActiveHoursStart,
+} from "./presence";
 import { endOfLocalDay } from "./time";
 
 export const DEFAULT_BREAK_INTERVAL_MS = 45 * 60 * 1000;
@@ -6,6 +14,16 @@ export interface BreakSchedulerState {
   intervalMs: number;
   nextBreakAt: number | null;
   pausedUntil: number | null;
+  resetAfterAway: boolean;
+  holdDuringCalls: boolean;
+  activeHours: ActiveHoursPreset;
+  away: boolean;
+  microphoneActive: boolean;
+  displayHeldAwake: boolean;
+  manualCallHold: boolean;
+  callHoldUntil: number | null;
+  micHoldStartedAt: number | null;
+  returnedAt: number | null;
 }
 
 export function createScheduler(
@@ -15,6 +33,43 @@ export function createScheduler(
     intervalMs,
     nextBreakAt: null,
     pausedUntil: null,
+    resetAfterAway: true,
+    holdDuringCalls: true,
+    activeHours: "off",
+    away: false,
+    microphoneActive: false,
+    displayHeldAwake: false,
+    manualCallHold: false,
+    callHoldUntil: null,
+    micHoldStartedAt: null,
+    returnedAt: null,
+  };
+}
+
+export function normalizeSchedulerState(value: unknown): BreakSchedulerState {
+  const fallback = createScheduler();
+  if (!value || typeof value !== "object") {
+    return fallback;
+  }
+  const raw = value as Partial<BreakSchedulerState>;
+  return {
+    ...fallback,
+    intervalMs: typeof raw.intervalMs === "number" ? raw.intervalMs : fallback.intervalMs,
+    nextBreakAt: typeof raw.nextBreakAt === "number" ? raw.nextBreakAt : null,
+    pausedUntil: typeof raw.pausedUntil === "number" ? raw.pausedUntil : null,
+    resetAfterAway: typeof raw.resetAfterAway === "boolean" ? raw.resetAfterAway : true,
+    holdDuringCalls: typeof raw.holdDuringCalls === "boolean" ? raw.holdDuringCalls : true,
+    activeHours:
+      raw.activeHours === "8-18" || raw.activeHours === "9-18" || raw.activeHours === "10-19"
+        ? raw.activeHours
+        : "off",
+    away: Boolean(raw.away),
+    microphoneActive: Boolean(raw.microphoneActive),
+    displayHeldAwake: Boolean(raw.displayHeldAwake),
+    manualCallHold: Boolean(raw.manualCallHold),
+    callHoldUntil: typeof raw.callHoldUntil === "number" ? raw.callHoldUntil : null,
+    micHoldStartedAt: typeof raw.micHoldStartedAt === "number" ? raw.micHoldStartedAt : null,
+    returnedAt: typeof raw.returnedAt === "number" ? raw.returnedAt : null,
   };
 }
 
@@ -30,11 +85,32 @@ export function disarmScheduler(state: BreakSchedulerState): BreakSchedulerState
   };
 }
 
+function heldForCall(state: BreakSchedulerState, now: number): boolean {
+  if (
+    callHoldActive(
+      state.holdDuringCalls,
+      state.microphoneActive,
+      state.manualCallHold,
+      state.micHoldStartedAt,
+      now,
+    )
+  ) {
+    return true;
+  }
+  return state.callHoldUntil !== null && now < state.callHoldUntil;
+}
+
 export function armScheduler(state: BreakSchedulerState, now: number): BreakSchedulerState {
   if (!remindersEnabled(state) || isPausedToday(state, now)) {
     return {
       ...state,
       nextBreakAt: null,
+    };
+  }
+  if (!isWithinActiveHours(now, state.activeHours)) {
+    return {
+      ...state,
+      nextBreakAt: nextActiveHoursStart(now, state.activeHours),
     };
   }
   return {
@@ -80,8 +156,46 @@ export function applyIntervalMinutes(
   );
 }
 
+export function applyReminderSettings(
+  state: BreakSchedulerState,
+  settings: Pick<BreakSchedulerState, "resetAfterAway" | "holdDuringCalls" | "activeHours">,
+  now: number,
+): BreakSchedulerState {
+  const next = {
+    ...state,
+    resetAfterAway: settings.resetAfterAway,
+    holdDuringCalls: settings.holdDuringCalls,
+    activeHours: settings.activeHours,
+  };
+  if (!remindersEnabled(next) || isPausedToday(next, now)) {
+    return next;
+  }
+  if (!isWithinActiveHours(now, next.activeHours)) {
+    return {
+      ...next,
+      nextBreakAt: nextActiveHoursStart(now, next.activeHours),
+    };
+  }
+  if (next.nextBreakAt === null) {
+    return armScheduler(next, now);
+  }
+  return next;
+}
+
 export function formatNextBreakLabel(
-  state: Pick<BreakSchedulerState, "intervalMs" | "nextBreakAt" | "pausedUntil">,
+  state: Pick<
+    BreakSchedulerState,
+    | "intervalMs"
+    | "nextBreakAt"
+    | "pausedUntil"
+    | "activeHours"
+    | "holdDuringCalls"
+    | "microphoneActive"
+    | "manualCallHold"
+    | "callHoldUntil"
+    | "away"
+    | "micHoldStartedAt"
+  >,
   now: number,
 ): string {
   if (!remindersEnabled(state)) {
@@ -89,6 +203,24 @@ export function formatNextBreakLabel(
   }
   if (isPausedToday(state as BreakSchedulerState, now)) {
     return "Heute pausiert";
+  }
+  if (state.away) {
+    return "Abwesend · Timer ruht";
+  }
+  if (
+    callHoldActive(
+      state.holdDuringCalls,
+      state.microphoneActive,
+      state.manualCallHold,
+      state.micHoldStartedAt,
+      now,
+    ) ||
+    (state.callHoldUntil !== null && now < state.callHoldUntil)
+  ) {
+    return "Gespräch · Pause wartet";
+  }
+  if (!isWithinActiveHours(now, state.activeHours)) {
+    return "Außerhalb der aktiven Stunden";
   }
   if (state.nextBreakAt === null) {
     return "Nächste Pause geplant";
@@ -127,7 +259,10 @@ export function isPausedToday(state: BreakSchedulerState, now: number): boolean 
 }
 
 export function isBreakDue(state: BreakSchedulerState, now: number): boolean {
-  if (!remindersEnabled(state) || isPausedToday(state, now)) {
+  if (!remindersEnabled(state) || isPausedToday(state, now) || state.away) {
+    return false;
+  }
+  if (heldForCall(state, now) || !isWithinActiveHours(now, state.activeHours)) {
     return false;
   }
   if (state.pausedUntil !== null && now >= state.pausedUntil) {
@@ -168,12 +303,89 @@ export function remainingUntilBreakMs(state: BreakSchedulerState, now: number): 
 
 /** Recompute due state from the stored absolute timestamp after sleep/wake. */
 export function syncScheduler(state: BreakSchedulerState, now: number): BreakSchedulerState {
-  if (state.pausedUntil !== null && now >= state.pausedUntil) {
-    return {
-      ...state,
+  let next = state;
+  if (next.pausedUntil !== null && now >= next.pausedUntil) {
+    next = {
+      ...next,
       pausedUntil: null,
-      nextBreakAt: remindersEnabled(state) ? (state.nextBreakAt ?? now) : null,
+      nextBreakAt: remindersEnabled(next) ? (next.nextBreakAt ?? now) : null,
     };
   }
-  return state;
+  if (next.callHoldUntil !== null && now >= next.callHoldUntil && !heldForCall({ ...next, callHoldUntil: null }, now)) {
+    next = { ...next, callHoldUntil: null };
+  }
+  if (
+    remindersEnabled(next) &&
+    !isPausedToday(next, now) &&
+    !isWithinActiveHours(now, next.activeHours)
+  ) {
+    next = {
+      ...next,
+      nextBreakAt: nextActiveHoursStart(now, next.activeHours),
+    };
+  }
+  return next;
+}
+
+export function applyPresence(
+  state: BreakSchedulerState,
+  now: number,
+  idleMs: number,
+  microphoneActive: boolean,
+  displayHeldAwake = false,
+): BreakSchedulerState {
+  let micHoldStartedAt = state.micHoldStartedAt;
+  if (microphoneActive && micHoldStartedAt === null) {
+    micHoldStartedAt = now;
+  }
+  if (!microphoneActive) {
+    micHoldStartedAt = null;
+  }
+
+  let next = syncScheduler(
+    { ...state, microphoneActive, displayHeldAwake, micHoldStartedAt },
+    now,
+  );
+  const wasHeld = heldForCall(state, now);
+  const nowHeld = callHoldActive(
+    next.holdDuringCalls,
+    microphoneActive,
+    next.manualCallHold,
+    next.micHoldStartedAt,
+    now,
+  );
+
+  const genuineAway = next.resetAfterAway && idleMs >= AWAY_RESET_MS && !displayHeldAwake;
+  if (genuineAway) {
+    next = { ...next, away: true };
+  } else if (next.away && (idleMs < 2_000 || displayHeldAwake)) {
+    next = { ...armScheduler({ ...next, away: false }, now), returnedAt: now };
+  } else if (!next.resetAfterAway) {
+    next = { ...next, away: false };
+  }
+
+  if (wasHeld && !nowHeld) {
+    next = {
+      ...next,
+      callHoldUntil: now + CALL_GRACE_MS,
+    };
+  }
+  if (nowHeld) {
+    next = { ...next, callHoldUntil: null };
+  }
+  return next;
+}
+
+export function setManualCallHold(
+  state: BreakSchedulerState,
+  held: boolean,
+  now: number,
+): BreakSchedulerState {
+  const wasHeld = heldForCall(state, now);
+  const next = { ...state, manualCallHold: held };
+  const nowHeld = heldForCall(next, now);
+  if (wasHeld && !nowHeld) {
+    return { ...next, callHoldUntil: now + CALL_GRACE_MS };
+  }
+  return next;
 }

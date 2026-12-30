@@ -9,6 +9,7 @@ import type {
   SpaceChoice,
 } from "../data/types";
 import type { DailyProgress } from "./dailyProgress";
+import { isActiveLegExercise } from "./everydayRoutines";
 
 export interface RoutineFilter {
   mode: ExerciseMode;
@@ -46,9 +47,18 @@ export function equipmentForChoice(choice: EquipmentChoice): Equipment[] {
   return ["none"];
 }
 
+export const ALLTAG_ROUTINE_FILTER: RoutineFilter = {
+  mode: "alltag",
+  equipment: ["none"],
+  allowFloor: true,
+};
+
 export function filterForSettings(settings: AppSettings): RoutineFilter {
   if (settings.mode === "desk") {
     return DESK_ROUTINE_FILTER;
+  }
+  if (settings.mode === "alltag") {
+    return ALLTAG_ROUTINE_FILTER;
   }
 
   return {
@@ -175,6 +185,19 @@ export function generateRoutine(
   const routine: Exercise[] = [];
   let usedThisRound = new Set<string>();
   let guard = 0;
+
+  if (options.filter.mode === "desk") {
+    const legs = pool.filter((exercise) => isActiveLegExercise(exercise));
+    const undoneLegs = legs.filter((exercise) => !completedToday.has(exercise.id));
+    const leadPool = undoneLegs.length > 0 ? undoneLegs : legs;
+    if (leadPool.length > 0) {
+      const lead = leadPool[Math.floor(rng() * leadPool.length)] ?? leadPool[0];
+      if (lead) {
+        routine.push(lead);
+        usedThisRound.add(lead.id);
+      }
+    }
+  }
 
   while (routine.length < options.count) {
     guard += 1;

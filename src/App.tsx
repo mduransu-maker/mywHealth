@@ -38,10 +38,21 @@ import {
   normalizeDailyProgress,
   recordCompletedExercise,
   recordCompletedSession,
+  type BodyRegion,
   type DailyProgress,
 } from "./engine/dailyProgress";
+import { everydayRoutine, GAZE_EXERCISE } from "./engine/everydayRoutines";
 import { enabledExercisesForSettings } from "./engine/exercisePrefs";
 import { generateModeRoutine } from "./engine/routineGenerator";
+import {
+  emptyWeeklyProgress,
+  normalizeWeeklyProgress,
+  recordWeeklySession,
+  weekOverview,
+  WEEKLY_PROGRESS_STORAGE_KEY,
+  type WeeklyProgress,
+} from "./engine/weeklyProgress";
+import type { EverydayRoutineId } from "./data/types";
 import { formatNextBreakLabel } from "./engine/scheduler";
 import {
   createIdleSession,
@@ -70,7 +81,10 @@ export default function App() {
   const [pausedToday, setPausedToday] = useState(false);
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [dailyProgress, setDailyProgress] = useState<DailyProgress>(() => emptyDailyProgress());
+  const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgress>(() => emptyWeeklyProgress());
   const [balanceOrigin, setBalanceOrigin] = useState<BalanceOrigin | null>(null);
+  const [everydayOpen, setEverydayOpen] = useState(false);
+  const [manualCallHold, setManualCallHold] = useState(false);
   const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus>({
     intervalMs: DEFAULT_SETTINGS.desk.intervalMinutes * 60 * 1000,
     nextBreakAt: null,
@@ -82,6 +96,7 @@ export default function App() {
   const settingsRef = useRef(settings);
   const pausedTodayRef = useRef(pausedToday);
   const dailyRef = useRef(dailyProgress);
+  const weeklyRef = useRef(weeklyProgress);
   const hideTimerRef = useRef<number | null>(null);
   const lastExerciseRef = useRef<string | null>(null);
   const skipAdvanceRef = useRef(false);
@@ -92,11 +107,12 @@ export default function App() {
   settingsRef.current = settings;
   pausedTodayRef.current = pausedToday;
   dailyRef.current = dailyProgress;
+  weeklyRef.current = weeklyProgress;
 
   const enabledPreview = enabledExercisesForSettings(exercises, settings);
   const previewExercise =
     enabledPreview[0] ??
-    exercises.find((exercise) => exercise.mode.includes(settings.mode)) ??
+    exercises.find((exercise) => exercise.mode.includes("desk")) ??
     exercises[0];
   if (!previewExercise) {
     throw new Error("Übungsdatensatz ist leer.");
@@ -111,6 +127,15 @@ export default function App() {
     [platform],
   );
 
+  const persistWeekly = useCallback(
+    async (next: WeeklyProgress) => {
+      setWeeklyProgress(next);
+      weeklyRef.current = next;
+      await platform.persist(WEEKLY_PROGRESS_STORAGE_KEY, JSON.stringify(next));
+    },
+    [platform],
+  );
+
   const refreshSchedulerStatus = useCallback(async () => {
     setSchedulerStatus(await platform.getSchedulerStatus());
   }, [platform]);
@@ -121,31 +146,57 @@ export default function App() {
       setSettings(next);
       settingsRef.current = next;
       await platform.persist(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      await platform.configureReminders(next.reminders);
       if (next.desk.intervalMinutes !== previousInterval) {
         await platform.armBreakScheduler(next.desk.intervalMinutes * 60 * 1000);
         if (next.desk.intervalMinutes > 0) {
           setCountdownPulseAt(Date.now());
         }
-        await refreshSchedulerStatus();
       }
+      await refreshSchedulerStatus();
     },
     [platform, refreshSchedulerStatus],
+  );
+
+  const startEveryday = useCallback(
+    async (id: EverydayRoutineId) => {
+      const currentSettings = settingsRef.current;
+      const built = everydayRoutine(id, currentSettings.disabledExerciseIds);
+      const next = startSession(built.routine, Date.now(), built.blockMs, "alltag");
+      setSession(next);
+      setSettingsOpen(false);
+      setBalanceOrigin(null);
+      setEverydayOpen(false);
+      lastExerciseRef.current = built.routine[0]?.id ?? null;
+      recordedIndexRef.current = null;
+      skipAdvanceRef.current = false;
+      completionRecordedRef.current = false;
+      playChime(currentSettings.desk.sound);
+      await platform.setSessionActive(true);
+      await platform.showWindow();
+      setHidden(false);
+    },
+    [platform],
   );
 
   const startBreak = useCallback(async () => {
     const currentSettings = settingsRef.current;
     const today = normalizeDailyProgress(dailyRef.current, localDateKey());
-    const routine = generateModeRoutine(
-      exercises,
-      currentSettings,
-      routineLength(currentSettings),
-      undefined,
-      today,
-    );
-    const next = startSession(routine, Date.now(), blockDurationMs(currentSettings), currentSettings.mode);
+    const routine = [
+      ...generateModeRoutine(
+        exercises,
+        { ...currentSettings, mode: "desk" },
+        routineLength({ ...currentSettings, mode: "desk" }),
+        undefined,
+        today,
+      ),
+      GAZE_EXERCISE,
+    ];
+    const next = startSession(routine, Date.now(), blockDurationMs({ ...currentSettings, mode: "desk" }), "desk");
     setSession(next);
     setSettingsOpen(false);
     setBalanceOrigin(null);
+    setEverydayOpen(false);
     lastExerciseRef.current = routine[0]?.id ?? null;
     recordedIndexRef.current = null;
     skipAdvanceRef.current = false;
@@ -240,13 +291,19 @@ export default function App() {
       const loadedDaily = storedDaily
         ? normalizeDailyProgress(JSON.parse(storedDaily), localDateKey())
         : emptyDailyProgress();
+      const storedWeekly = await platform.load(WEEKLY_PROGRESS_STORAGE_KEY);
+      const loadedWeekly = storedWeekly
+        ? normalizeWeeklyProgress(JSON.parse(storedWeekly), localDateKey())
+        : emptyWeeklyProgress();
       if (!cancelled) {
         setSettings(loaded);
         setDailyProgress(loadedDaily);
+        setWeeklyProgress(loadedWeekly);
       }
       setPausedToday(await platform.isPausedToday());
       setAutostartEnabled(await platform.isAutostartEnabled());
       await platform.ensureBreakScheduler(loaded.desk.intervalMinutes * 60 * 1000);
+      await platform.configureReminders(loaded.reminders);
       if (!cancelled) {
         setSchedulerStatus(await platform.getSchedulerStatus());
       }
@@ -282,6 +339,14 @@ export default function App() {
             void applyPausedToday(nextPausedToday(pausedTodayRef.current));
             void platform.showWindow();
             setHidden(false);
+            return;
+          }
+          if (effect.type === "toggle-call-hold") {
+            setManualCallHold((held) => {
+              const next = !held;
+              void platform.setManualCallHold(next).then(() => refreshSchedulerStatus());
+              return next;
+            });
             return;
           }
           if (effect.type === "show") {
@@ -395,6 +460,7 @@ export default function App() {
     if (!completionRecordedRef.current) {
       completionRecordedRef.current = true;
       void persistDaily(recordCompletedSession(dailyRef.current));
+      void persistWeekly(recordWeeklySession(weeklyRef.current));
     }
     void finishAndArm();
     hideTimerRef.current = window.setTimeout(() => {
@@ -408,7 +474,7 @@ export default function App() {
         window.clearTimeout(hideTimerRef.current);
       }
     };
-  }, [finishAndArm, persistDaily, platform, session.status]);
+  }, [finishAndArm, persistDaily, persistWeekly, platform, session.status]);
 
   const handlePause = () => setSession((current) => pauseSession(current, Date.now()));
   const handleResume = () => setSession((current) => resumeSession(current, Date.now()));
@@ -451,8 +517,57 @@ export default function App() {
   };
 
   const todayProgress = normalizeDailyProgress(dailyProgress, localDateKey());
-  const balance = movementBalance(todayProgress, enabledExercisesForSettings(exercises, settings));
-  const nextBreakLabel = formatNextBreakLabel(schedulerStatus, now);
+  const sampleWeek =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sampleWeek") === "1";
+  const balanceProgress = sampleWeek
+    ? {
+        date: localDateKey(),
+        sessionsCompleted: 3,
+        completedExerciseIds: [
+          "standing-calf-raise",
+          "supported-squat",
+          "neck-side-stretch",
+          "dynamic-chest-stretch",
+          "seated-lower-back-stretch",
+          "side-wrist-stretch",
+        ],
+        coveredAreas: ["Beine & Füße", "Nacken", "Schulter & Brust", "Rumpf", "Arme"] as BodyRegion[],
+      }
+    : todayProgress;
+  const balance = movementBalance(
+    balanceProgress,
+    enabledExercisesForSettings(exercises, { ...settings, mode: "desk" }),
+  );
+  const week = weekOverview(
+    sampleWeek
+      ? {
+          days: [
+            { date: "2026-12-24", sessionsCompleted: 2 },
+            { date: "2026-12-25", sessionsCompleted: 1 },
+            { date: "2026-12-26", sessionsCompleted: 3 },
+            { date: "2026-12-27", sessionsCompleted: 0 },
+            { date: "2026-12-28", sessionsCompleted: 4 },
+            { date: "2026-12-29", sessionsCompleted: 2 },
+            { date: localDateKey(), sessionsCompleted: 3 },
+          ],
+        }
+      : normalizeWeeklyProgress(weeklyProgress, localDateKey()),
+  );
+  const nextBreakLabel = formatNextBreakLabel(
+    {
+      intervalMs: schedulerStatus.intervalMs,
+      nextBreakAt: schedulerStatus.nextBreakAt,
+      pausedUntil: schedulerStatus.pausedUntil,
+      activeHours: settings.reminders.activeHours,
+      holdDuringCalls: settings.reminders.holdDuringCalls,
+      microphoneActive: Boolean(schedulerStatus.callHeld) && !manualCallHold,
+      manualCallHold,
+      callHoldUntil: null,
+      away: Boolean(schedulerStatus.away),
+      micHoldStartedAt: Boolean(schedulerStatus.callHeld) && !manualCallHold ? now : null,
+    },
+    now,
+  );
   const countdownPulse = countdownPulseAt > 0 && now - countdownPulseAt < 900;
 
   if (hidden && platform.kind === "browser") {
@@ -493,6 +608,17 @@ export default function App() {
         settingsOpen={settingsOpen}
         balanceOpen={balanceOrigin !== null}
         balance={balance}
+        week={week}
+        everydayOpen={everydayOpen}
+        returnedRecently={Boolean(schedulerStatus.returnedRecently)}
+        sampleWeek={sampleWeek}
+        onOpenEveryday={() => {
+          setEverydayOpen(true);
+          setSettingsOpen(false);
+          setBalanceOrigin(null);
+        }}
+        onCloseEveryday={() => setEverydayOpen(false)}
+        onStartEveryday={(id) => void startEveryday(id)}
         onOpenBalanceFromIdle={() => {
           const next = openBalanceFromIdle();
           setSettingsOpen(next.settingsOpen);
@@ -509,6 +635,10 @@ export default function App() {
           setBalanceOrigin(next.balanceOrigin);
         }}
         onToggleSettings={() => {
+          if (everydayOpen) {
+            setEverydayOpen(false);
+            return;
+          }
           if (settingsOpen || balanceOrigin) {
             const next = closeSettings();
             setSettingsOpen(next.settingsOpen);

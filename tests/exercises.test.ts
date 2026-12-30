@@ -14,11 +14,13 @@ describe("exercise dataset", () => {
     }
   });
 
-  it("includes training exercises for bodyweight, band, and dumbbells", () => {
+  it("keeps everyday floor mobility available without turning desk mode into training", () => {
+    const alltag = exercises.filter((exercise) => exercise.mode.includes("alltag"));
+    expect(alltag.some((exercise) => exercise.id === "glute-bridge")).toBe(true);
+    expect(alltag.some((exercise) => exercise.id === "dead-bug")).toBe(true);
+    expect(alltag.every((exercise) => exercise.equipment.includes("none"))).toBe(true);
     const training = exercises.filter((exercise) => exercise.mode.includes("training"));
-    expect(training.some((exercise) => exercise.equipment.includes("none"))).toBe(true);
     expect(training.some((exercise) => exercise.equipment.includes("band"))).toBe(true);
-    expect(training.some((exercise) => exercise.equipment.includes("dumbbells"))).toBe(true);
 
     for (const exercise of exercises) {
       expect(exercise.nameDe.length).toBeGreaterThan(0);

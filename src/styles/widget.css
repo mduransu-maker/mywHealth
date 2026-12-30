@@ -329,7 +329,8 @@ html.is-tauri .hidden-shell {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 8px 8px 4px;
+  padding: 4px 8px 2px;
+  min-height: 0;
 }
 
 .idle-mark,
@@ -617,6 +618,10 @@ html.is-tauri .hidden-shell {
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.desk-widget.is-idle .controls-slot {
+  max-height: 112px;
+}
+
 .controls-slot.is-collapsed {
   overflow: hidden;
   max-height: 0;
@@ -674,6 +679,218 @@ html.is-tauri .hidden-shell {
 
 .idle-controls {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-quiet {
+  width: 100%;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: var(--pill-fill);
+  color: var(--text);
+  font-weight: 620;
+}
+
+.idle-next {
+  margin-top: 4px !important;
+  font-size: 12px !important;
+}
+
+.idle-suggestion,
+.everyday-quick {
+  margin-top: 12px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: var(--pill-fill);
+  color: var(--text);
+  cursor: pointer;
+  font-size: calc(13px * var(--widget-scale, 1));
+}
+
+.idle-suggestion:hover,
+.everyday-quick:hover {
+  border-color: var(--accent);
+  background: var(--pill-active);
+}
+
+.everyday-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 2px 6px;
+}
+
+.everyday-lead,
+.settings-alltag-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(13px * var(--widget-scale, 1));
+  text-align: center;
+}
+
+.everyday-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.everyday-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 88px;
+  padding: 12px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: var(--pill-fill);
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.everyday-card strong {
+  color: var(--text);
+  font-size: calc(14px * var(--widget-scale, 1));
+}
+
+.everyday-card small {
+  margin-top: auto;
+}
+
+.ambient-orb {
+  position: relative;
+  width: calc(156px * var(--widget-scale, 1));
+  height: calc(156px * var(--widget-scale, 1));
+  display: grid;
+  place-items: center;
+}
+
+.ambient-orb-core,
+.ambient-orb-glow,
+.ambient-orb-ring {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.ambient-orb-core {
+  width: 72px;
+  height: 72px;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ring) 55%, white), var(--ring));
+  box-shadow: var(--inset-highlight);
+  transition: transform 180ms linear;
+}
+
+.ambient-orb-ring {
+  width: 108px;
+  height: 108px;
+  border: 1.5px solid color-mix(in srgb, var(--ring) 45%, transparent);
+  transition: transform 180ms linear;
+}
+
+.ambient-orb-glow {
+  width: 118px;
+  height: 118px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ring) 22%, transparent), transparent 70%);
+}
+
+.ambient-orb em {
+  position: relative;
+  z-index: 1;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--primary-text);
+}
+
+.ambient-orb.is-breath {
+  align-content: center;
+}
+
+.ambient-orb-caption {
+  position: absolute !important;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text) !important;
+  white-space: nowrap;
+}
+
+html[data-theme="light"] .ambient-orb em {
+  color: #fff;
+}
+
+.week-caption {
+  margin: 0;
+  color: var(--text);
+  font-size: calc(16px * var(--widget-scale, 1));
+  font-weight: 620;
+}
+
+.sample-banner {
+  margin: 0;
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--pill-active);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  min-height: 92px;
+  padding: 10px 4px 4px;
+  border-radius: 18px;
+  background: var(--group-bg);
+}
+
+.week-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.week-bar-track {
+  width: 100%;
+  max-width: 18px;
+  height: 56px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.week-bar-fill {
+  width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 35%, var(--pill-fill));
+}
+
+.week-bar.is-today .week-bar-fill {
+  background: var(--accent);
+}
+
+.week-bar em {
+  font-style: normal;
+  font-size: 10px;
+}
+
+.week-empty {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.week-bars.is-empty .week-bar-fill {
+  background: var(--pill-fill);
 }
 
 .btn {
