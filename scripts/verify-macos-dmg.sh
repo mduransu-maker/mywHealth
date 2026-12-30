@@ -101,21 +101,29 @@ exp_apps_x, exp_apps_y = float(exp_apps_x), float(exp_apps_y)
 tol = float(tol)
 
 positions = {}
-background = None
+window = None
+view = None
 with DSStore.open(store_path, "r") as store:
-    for entry in store:
-        line = f"{entry.filename!r} {entry.code!r} {entry.value!r}"
-        print(line)
-        code = entry.code.decode() if isinstance(entry.code, bytes) else str(entry.code)
-        filename = entry.filename.decode() if isinstance(entry.filename, bytes) else str(entry.filename)
-        if code == "Iloc":
-            positions[filename] = entry.value
-        if filename == "." and code in {"icvp", "bwsp", "pict"}:
-            background = entry.value
+    window = store["."]["bwsp"]
+    view = store["."]["icvp"]
+    for name in ("MicroFit.app", "MicroFit", "Applications"):
+        try:
+            positions[name] = store[name]["Iloc"]
+        except KeyError:
+            pass
+
+print("Window:", window)
+print("View:", {k: view.get(k) for k in ("iconSize", "textSize", "backgroundType", "arrangeBy") if isinstance(view, dict)})
+print("Positions:", positions)
 
 with open(out_path, "w", encoding="utf-8") as handle:
+    handle.write(repr(window) + "\n")
     handle.write(repr(positions) + "\n")
-    handle.write(repr(background) + "\n")
+
+if not isinstance(window, dict) or "660" not in str(window.get("WindowBounds", "")) or "400" not in str(window.get("WindowBounds", "")):
+    raise SystemExit(f"Unexpected DMG window bounds: {window}")
+if not isinstance(view, dict) or int(view.get("backgroundType", 0)) != 2:
+    raise SystemExit(f"DMG background picture is not enabled: {view}")
 
 def find_pos(*names):
     for name in names:
