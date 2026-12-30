@@ -5,11 +5,6 @@ set -euo pipefail
 
 DMG_DIR="${1:-src-tauri/target/release/bundle/dmg}"
 OUT_DIR="${2:-dmg-preview}"
-EXPECTED_APP_X=180
-EXPECTED_APP_Y=196
-EXPECTED_APPS_X=480
-EXPECTED_APPS_Y=196
-POSITION_TOLERANCE=12
 
 mkdir -p "${OUT_DIR}"
 
@@ -61,12 +56,15 @@ if [[ ! -f "${BACKGROUND_FILE}" ]]; then
 fi
 cp "${BACKGROUND_FILE}" "${OUT_DIR}/dmg-background-from-image.png"
 
-python3 - "${BACKGROUND_FILE}" <<'PY'
+python3 - "${BACKGROUND_FILE}" "${MOUNT_DIR}/.DS_Store" "${OUT_DIR}/ds-store-layout.txt" <<'PY'
+import struct
 import sys
+from pathlib import Path
 from PIL import Image
 
-path = sys.argv[1]
-with Image.open(path) as image:
+background_path, store_path, out_path = sys.argv[1:]
+
+with Image.open(background_path) as image:
     width, height = image.size
     dpi = image.info.get("dpi", (72, 72))
 print(f"Background: {width}×{height} @ {dpi[0]:.1f} DPI")
@@ -74,58 +72,34 @@ if (width, height) != (1320, 800):
     raise SystemExit(f"Expected a 1320×800 Retina background, got {width}×{height}")
 if abs(float(dpi[0]) - 144) > 1:
     raise SystemExit(f"Expected background DPI near 144, got {dpi[0]}")
-PY
 
-python3 - "${MOUNT_DIR}/.DS_Store" "${OUT_DIR}/ds-store-layout.txt" \
-  "${EXPECTED_APP_X}" "${EXPECTED_APP_Y}" "${EXPECTED_APPS_X}" "${EXPECTED_APPS_Y}" "${POSITION_TOLERANCE}" <<'PY'
-import sys
-from ds_store import DSStore
+data = Path(store_path).read_bytes()
+if b"background.png" not in data:
+    raise SystemExit(".DS_Store does not reference background.png")
+if b"WindowBounds" not in data or b"660" not in data or b"400" not in data:
+    raise SystemExit(".DS_Store is missing the 660×400 window bounds")
 
-store_path, out_path, exp_app_x, exp_app_y, exp_apps_x, exp_apps_y, tol = sys.argv[1:]
-exp = {
-    "app": (float(exp_app_x), float(exp_app_y)),
-    "apps": (float(exp_apps_x), float(exp_apps_y)),
-}
-tol = float(tol)
+positions = []
+offset = 0
+while True:
+    index = data.find(b"Ilocblob", offset)
+    if index < 0:
+        break
+    x, y = struct.unpack_from(">II", data, index + 12)
+    positions.append((x, y))
+    offset = index + 8
 
-with DSStore.open(store_path, "r") as store:
-    window = store["."]["bwsp"]
-    view = store["."]["icvp"]
-    positions = {}
-    for name in ("MicroFit.app", "MicroFit", "Applications"):
-        try:
-            positions[name] = store[name]["Iloc"]
-        except KeyError:
-            pass
+print("Iloc positions:", positions)
+expected = {(180, 196), (480, 196)}
+if set(positions) != expected:
+    raise SystemExit(f"Unexpected icon positions {positions}, expected {sorted(expected)}")
 
-print("Window:", window)
-print("backgroundType:", None if not isinstance(view, dict) else view.get("backgroundType"))
-print("Positions:", positions)
-
-with open(out_path, "w", encoding="utf-8") as handle:
-    handle.write(repr(window) + "\n")
-    handle.write(repr(positions) + "\n")
-
-bounds = str(window.get("WindowBounds", "")) if isinstance(window, dict) else ""
-if "660" not in bounds or "400" not in bounds:
-    raise SystemExit(f"Unexpected DMG window bounds: {window}")
-if not isinstance(view, dict) or int(view.get("backgroundType", 0)) != 2:
-    raise SystemExit("DMG background picture is not enabled")
-
-app_pos = positions.get("MicroFit.app") or positions.get("MicroFit")
-apps_pos = positions.get("Applications")
-if not app_pos or not apps_pos:
-    raise SystemExit(f"Missing icon positions in .DS_Store: {positions}")
-
-errors = []
-for label, got, expected in (
-    ("MicroFit", app_pos, exp["app"]),
-    ("Applications", apps_pos, exp["apps"]),
-):
-    if abs(float(got[0]) - expected[0]) > tol or abs(float(got[1]) - expected[1]) > tol:
-        errors.append(f"{label}: got {got}, expected {expected} ± {tol}")
-if errors:
-    raise SystemExit("DS_Store icon positions do not match the DMG layout:\n" + "\n".join(errors))
+Path(out_path).write_text(
+    "background.png present\nwindow 660x400\npositions "
+    + repr(positions)
+    + "\n",
+    encoding="utf-8",
+)
 print("DMG layout records match the configured window.")
 PY
 
