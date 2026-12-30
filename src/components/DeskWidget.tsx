@@ -46,11 +46,11 @@ interface DeskWidgetProps {
   balance: MovementBalance;
   week: WeekOverview;
   everydayOpen: boolean;
-  callHeld: boolean;
+  returnedRecently: boolean;
+  sampleWeek: boolean;
   onOpenEveryday: () => void;
   onCloseEveryday: () => void;
   onStartEveryday: (id: EverydayRoutineId) => void;
-  onToggleCallHold: () => void;
   onOpenBalanceFromIdle: () => void;
   onOpenBalanceFromSettings: () => void;
   onCloseBalance: () => void;
@@ -83,11 +83,11 @@ export function DeskWidget({
   balance,
   week,
   everydayOpen,
-  callHeld,
+  returnedRecently,
+  sampleWeek,
   onOpenEveryday,
   onCloseEveryday,
   onStartEveryday,
-  onToggleCallHold,
   onOpenBalanceFromIdle,
   onOpenBalanceFromSettings,
   onCloseBalance,
@@ -274,7 +274,7 @@ export function DeskWidget({
       {everydayOpen ? (
         <EverydaySheet onStart={onStartEveryday} />
       ) : balanceOpen ? (
-        <MovementBalanceView balance={balance} week={week} />
+        <MovementBalanceView balance={balance} week={week} sampleData={sampleWeek} />
       ) : settingsOpen && canOpenSettings ? (
         <SettingsSheet
           exercises={exercises}
@@ -301,7 +301,13 @@ export function DeskWidget({
           >
             {exercise.animation.source === "orb" ? (
               <AmbientOrb
-                kind={exercise.id === "walk-timer" ? "walk" : "breath"}
+                kind={
+                  exercise.id === "walk-timer"
+                    ? "walk"
+                    : exercise.id === "distant-gaze"
+                      ? "gaze"
+                      : "breath"
+                }
                 playing={playing}
                 label={exercise.nameDe}
                 now={now}
@@ -324,10 +330,10 @@ export function DeskWidget({
           settings={settings}
           pausedToday={pausedToday}
           nextBreakLabel={nextBreakLabel}
-          callHeld={callHeld}
+          returnedRecently={returnedRecently}
+          now={now}
           onOpenBalance={onOpenBalanceFromIdle}
           onStartEveryday={onStartEveryday}
-          onToggleCallHold={onToggleCallHold}
         />
       )}
 

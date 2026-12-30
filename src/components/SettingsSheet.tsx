@@ -354,7 +354,7 @@ export function SettingsSheet({
         />
         <ToggleRow
           icon={<BellIcon />}
-          label="Bei Gesprächen halten"
+          label="Bei Anrufen warten"
           checked={settings.reminders.holdDuringCalls}
           onChange={(holdDuringCalls) =>
             onChange({ ...settings, reminders: { ...settings.reminders, holdDuringCalls } })

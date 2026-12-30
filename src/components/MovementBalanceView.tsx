@@ -4,53 +4,40 @@ import type { WeekOverview } from "../engine/weeklyProgress";
 interface MovementBalanceViewProps {
   balance: MovementBalance;
   week: WeekOverview;
+  sampleData?: boolean;
 }
 
-const RADIUS = 54;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-export function MovementBalanceView({ balance, week }: MovementBalanceViewProps) {
-  const ratio =
-    balance.enabledCount <= 0 ? 0 : Math.min(1, balance.completedCount / balance.enabledCount);
-  const offset = CIRCUMFERENCE * (1 - ratio);
+export function MovementBalanceView({ balance, week, sampleData = false }: MovementBalanceViewProps) {
   const maxSessions = Math.max(1, ...week.days.map((day) => day.sessionsCompleted));
+  const empty = week.sessionsCompleted === 0;
 
   return (
     <section className="movement-balance" aria-label="Bewegungsbilanz">
+      {sampleData ? <p className="sample-banner">Beispieldaten</p> : null}
       <div className="balance-hero">
-        <div className="balance-ring">
-          <svg viewBox="0 0 128 128" aria-hidden="true">
-            <circle className="ring-track" cx="64" cy="64" r={RADIUS} />
-            <circle
-              className="ring-value"
-              cx="64"
-              cy="64"
-              r={RADIUS}
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={offset}
-            />
-          </svg>
-          <div className="balance-ring-core">
-            <strong>
-              {balance.completedCount} / {balance.enabledCount}
-            </strong>
-          </div>
-        </div>
-        <p>{balance.heroCaption}</p>
         <p className="week-caption">{week.caption}</p>
+        <p>{balance.heroCaption}</p>
       </div>
 
-      <div className="week-bars" aria-label="Diese Woche">
+      <div className={`week-bars ${empty ? "is-empty" : ""}`} aria-label="Diese Woche">
         {week.days.map((day) => (
           <div key={day.date} className={`week-bar ${day.isToday ? "is-today" : ""}`}>
-            <span
-              className="week-bar-fill"
-              style={{ height: `${Math.max(8, (day.sessionsCompleted / maxSessions) * 42)}px` }}
-            />
+            <span className="week-bar-track">
+              <span
+                className="week-bar-fill"
+                style={{
+                  height: empty
+                    ? "10px"
+                    : `${Math.max(10, (day.sessionsCompleted / maxSessions) * 56)}px`,
+                }}
+              />
+            </span>
             <small>{day.weekday}</small>
+            <em>{day.sessionsCompleted}</em>
           </div>
         ))}
       </div>
+      {empty ? <p className="week-empty">Noch ruhig diese Woche.</p> : null}
 
       <div className="balance-region-list">
         {balance.regions.map((region) => (

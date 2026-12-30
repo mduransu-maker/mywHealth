@@ -26,7 +26,7 @@ Die Fachlogik bleibt von der Oberfläche getrennt:
 - `src/data/` beschreibt Übungen inklusive `mode: ("desk" | "alltag" | "training")[]`. Alte Training-Einstellungen bleiben ladbar, die Oberfläche zeigt Alltag statt Equipment.
 - `src/engine/sessionEngine.ts` steuert Start, Pause, Weiter, Überspringen, Beenden und Abschluss.
 - `src/engine/routineGenerator.ts` baut Desk-Pausen, beginnt jede Pause mit einer aktiven Beinbewegung und vermeidet direkte Wiederholungen.
-- `src/engine/everydayRoutines.ts` liefert die Ein-Tipp-Abläufe für Morgen, nach dem Sitzen, Gehen und Abend.
+- `src/engine/everydayRoutines.ts` liefert wechselnde Alltagsabläufe für den Morgen, nach dem Sitzen, Gehen und den Abend. Schreibtischpausen enden mit einem kurzen Blick in die Ferne.
 - `src/engine/scheduler.ts` plant Erinnerungen über absolute Zielzeitpunkte.
 - `src/animation/` spielt die drei Flow-Frames als ruhige Crossfade-Schleife `1 → 2 → 3 → 2 → 1` ab und pausiert mit der Session.
 - `src/platform/` kapselt `hide()`, `show()`, Drag-Region, Tray-Ereignisse und lokale Speicherung. Im Browser greift ein Fallback.
@@ -105,4 +105,4 @@ Die Übungstexte sind vorläufig und bewusst knapp gehalten. Sie ersetzen keine 
 
 ## Alltag
 
-Alltag ersetzt den früheren Training Mode. Statt Band, Hanteln und Fokusfiltern gibt es Ein-Tipp-Abläufe: **1 Min**, **Morgen**, **Nach dem Sitzen** (Boden erlaubt), **Spaziergang** und **Abend** mit ruhigen Dehnungen und langsamem Atmen. Gehen und Atmen nutzen den abstrakten Orb, Übungen weiter die Flow-Silhouetten.
+Alltag ersetzt den früheren Training Mode. Statt Band, Hanteln und Fokusfiltern gibt es ruhige Abläufe: **Eine Minute**, **Am Morgen**, **Nach dem Sitzen**, **Spaziergang** und **Zum Abend**. Die Startseite schlägt je nach Tageszeit einen davon vor. Nach dem Sitzen bleibt die Folge auf dem Boden, sobald sie dort angekommen ist. Gehen, Atmen und der abschließende Fernblick nutzen den abstrakten Orb.

@@ -19,6 +19,7 @@ export interface SchedulerStatus {
   away?: boolean;
   callHeld?: boolean;
   manualCallHold?: boolean;
+  returnedRecently?: boolean;
 }
 
 export interface ReminderConfig {

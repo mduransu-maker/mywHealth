@@ -19,8 +19,11 @@ export interface BreakSchedulerState {
   activeHours: ActiveHoursPreset;
   away: boolean;
   microphoneActive: boolean;
+  displayHeldAwake: boolean;
   manualCallHold: boolean;
   callHoldUntil: number | null;
+  micHoldStartedAt: number | null;
+  returnedAt: number | null;
 }
 
 export function createScheduler(
@@ -35,8 +38,11 @@ export function createScheduler(
     activeHours: "off",
     away: false,
     microphoneActive: false,
+    displayHeldAwake: false,
     manualCallHold: false,
     callHoldUntil: null,
+    micHoldStartedAt: null,
+    returnedAt: null,
   };
 }
 
@@ -59,8 +65,11 @@ export function normalizeSchedulerState(value: unknown): BreakSchedulerState {
         : "off",
     away: Boolean(raw.away),
     microphoneActive: Boolean(raw.microphoneActive),
+    displayHeldAwake: Boolean(raw.displayHeldAwake),
     manualCallHold: Boolean(raw.manualCallHold),
     callHoldUntil: typeof raw.callHoldUntil === "number" ? raw.callHoldUntil : null,
+    micHoldStartedAt: typeof raw.micHoldStartedAt === "number" ? raw.micHoldStartedAt : null,
+    returnedAt: typeof raw.returnedAt === "number" ? raw.returnedAt : null,
   };
 }
 
@@ -77,7 +86,15 @@ export function disarmScheduler(state: BreakSchedulerState): BreakSchedulerState
 }
 
 function heldForCall(state: BreakSchedulerState, now: number): boolean {
-  if (callHoldActive(state.holdDuringCalls, state.microphoneActive, state.manualCallHold)) {
+  if (
+    callHoldActive(
+      state.holdDuringCalls,
+      state.microphoneActive,
+      state.manualCallHold,
+      state.micHoldStartedAt,
+      now,
+    )
+  ) {
     return true;
   }
   return state.callHoldUntil !== null && now < state.callHoldUntil;
@@ -177,6 +194,7 @@ export function formatNextBreakLabel(
     | "manualCallHold"
     | "callHoldUntil"
     | "away"
+    | "micHoldStartedAt"
   >,
   now: number,
 ): string {
@@ -190,7 +208,13 @@ export function formatNextBreakLabel(
     return "Abwesend · Timer ruht";
   }
   if (
-    callHoldActive(state.holdDuringCalls, state.microphoneActive, state.manualCallHold) ||
+    callHoldActive(
+      state.holdDuringCalls,
+      state.microphoneActive,
+      state.manualCallHold,
+      state.micHoldStartedAt,
+      now,
+    ) ||
     (state.callHoldUntil !== null && now < state.callHoldUntil)
   ) {
     return "Gespräch · Pause wartet";
@@ -308,15 +332,34 @@ export function applyPresence(
   now: number,
   idleMs: number,
   microphoneActive: boolean,
+  displayHeldAwake = false,
 ): BreakSchedulerState {
-  let next = syncScheduler({ ...state, microphoneActive }, now);
-  const wasHeld = heldForCall(state, now);
-  const nowHeld = callHoldActive(next.holdDuringCalls, microphoneActive, next.manualCallHold);
+  let micHoldStartedAt = state.micHoldStartedAt;
+  if (microphoneActive && micHoldStartedAt === null) {
+    micHoldStartedAt = now;
+  }
+  if (!microphoneActive) {
+    micHoldStartedAt = null;
+  }
 
-  if (next.resetAfterAway && idleMs >= AWAY_RESET_MS) {
+  let next = syncScheduler(
+    { ...state, microphoneActive, displayHeldAwake, micHoldStartedAt },
+    now,
+  );
+  const wasHeld = heldForCall(state, now);
+  const nowHeld = callHoldActive(
+    next.holdDuringCalls,
+    microphoneActive,
+    next.manualCallHold,
+    next.micHoldStartedAt,
+    now,
+  );
+
+  const genuineAway = next.resetAfterAway && idleMs >= AWAY_RESET_MS && !displayHeldAwake;
+  if (genuineAway) {
     next = { ...next, away: true };
-  } else if (next.away && idleMs < 2_000) {
-    next = armScheduler({ ...next, away: false }, now);
+  } else if (next.away && (idleMs < 2_000 || displayHeldAwake)) {
+    next = { ...armScheduler({ ...next, away: false }, now), returnedAt: now };
   } else if (!next.resetAfterAway) {
     next = { ...next, away: false };
   }

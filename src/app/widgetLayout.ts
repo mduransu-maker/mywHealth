@@ -10,7 +10,7 @@ export const CHROME_TRANSITION_MS = 260;
 export const WINDOW_SHRINK_DELAY_MS = 280;
 
 export const WINDOW_HEIGHT = {
-  idle: 508,
+  idle: 420,
   movementBalance: 640,
   completed: 300,
   runningCollapsed: 412,

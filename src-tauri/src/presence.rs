@@ -15,6 +15,21 @@ pub fn idle_ms() -> u64 {
     }
 }
 
+pub fn display_held_awake() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        return macos_display_held_awake();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return windows_display_held_awake();
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        false
+    }
+}
+
 pub fn microphone_active() -> bool {
     #[cfg(target_os = "macos")]
     {
@@ -146,6 +161,51 @@ fn windows_idle_ms() -> u64 {
     }
     let now = unsafe { GetTickCount() };
     now.wrapping_sub(info.dw_time) as u64
+}
+
+#[cfg(target_os = "macos")]
+fn macos_display_held_awake() -> bool {
+    // YouTube, games, and other players keep the display awake without keyboard
+    // or mouse input. Those sessions are sitting time, not absence.
+    let output = std::process::Command::new("pmset")
+        .args(["-g", "assertions"])
+        .output();
+    let Ok(output) = output else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&output.stdout);
+    text.contains("PreventUserIdleDisplaySleep")
+        || text.contains("NoDisplaySleepAssertion")
+        || text.contains("PreventUserIdleDisplaySleep")
+}
+
+#[cfg(target_os = "windows")]
+fn windows_display_held_awake() -> bool {
+    #[repr(C)]
+    struct ExecutionState(u32);
+    #[link(name = "powrprof")]
+    extern "system" {
+        fn CallNtPowerInformation(
+            information_level: i32,
+            input_buffer: *mut std::ffi::c_void,
+            input_buffer_length: u32,
+            output_buffer: *mut std::ffi::c_void,
+            output_buffer_length: u32,
+        ) -> i32;
+    }
+    const SYSTEM_EXECUTION_STATE: i32 = 16;
+    const ES_DISPLAY_REQUIRED: u32 = 0x0000_0002;
+    let mut state = ExecutionState(0);
+    let status = unsafe {
+        CallNtPowerInformation(
+            SYSTEM_EXECUTION_STATE,
+            std::ptr::null_mut(),
+            0,
+            &mut state as *mut ExecutionState as *mut std::ffi::c_void,
+            std::mem::size_of::<ExecutionState>() as u32,
+        )
+    };
+    status == 0 && (state.0 & ES_DISPLAY_REQUIRED) != 0
 }
 
 #[cfg(target_os = "windows")]

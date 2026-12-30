@@ -3,10 +3,12 @@ import { activeHoursWindow } from "../data/settings";
 
 export const AWAY_RESET_MS = 5 * 60 * 1000;
 export const CALL_GRACE_MS = 60 * 1000;
+export const AUTO_CALL_HOLD_MAX_MS = 20 * 60 * 1000;
 
 export interface PresenceSnapshot {
   idleMs: number;
   microphoneActive: boolean;
+  displayHeldAwake: boolean;
 }
 
 export function isWithinActiveHours(now: number, preset: ActiveHoursPreset): boolean {
@@ -33,14 +35,28 @@ export function nextActiveHoursStart(now: number, preset: ActiveHoursPreset): nu
   return start.getTime();
 }
 
-export function shouldResetAfterAway(idleMs: number, enabled: boolean): boolean {
-  return enabled && idleMs >= AWAY_RESET_MS;
+export function isGenuineAbsence(idleMs: number, displayHeldAwake: boolean): boolean {
+  return idleMs >= AWAY_RESET_MS && !displayHeldAwake;
+}
+
+export function autoCallHoldActive(
+  holdDuringCalls: boolean,
+  microphoneActive: boolean,
+  micHoldStartedAt: number | null,
+  now: number,
+): boolean {
+  if (!holdDuringCalls || !microphoneActive || micHoldStartedAt === null) {
+    return false;
+  }
+  return now - micHoldStartedAt < AUTO_CALL_HOLD_MAX_MS;
 }
 
 export function callHoldActive(
   holdDuringCalls: boolean,
   microphoneActive: boolean,
   manualHold: boolean,
+  micHoldStartedAt: number | null = null,
+  now = 0,
 ): boolean {
-  return manualHold || (holdDuringCalls && microphoneActive);
+  return manualHold || autoCallHoldActive(holdDuringCalls, microphoneActive, micHoldStartedAt, now);
 }

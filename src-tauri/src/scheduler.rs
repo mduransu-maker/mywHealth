@@ -7,11 +7,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::MenuItem;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
-use crate::presence::{idle_ms, microphone_active};
+use crate::presence::{display_held_awake, idle_ms, microphone_active};
 
 pub const DEFAULT_INTERVAL_MS: u64 = 45 * 60 * 1000;
 const AWAY_RESET_MS: u64 = 5 * 60 * 1000;
 const CALL_GRACE_MS: u64 = 60 * 1000;
+const AUTO_CALL_HOLD_MAX_MS: u64 = 20 * 60 * 1000;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,6 +24,7 @@ pub struct SchedulerSnapshot {
     pub away: bool,
     pub call_held: bool,
     pub manual_call_hold: bool,
+    pub returned_recently: bool,
 }
 
 pub struct SchedulerState {
@@ -36,8 +38,11 @@ pub struct SchedulerState {
     pub active_end_hour: Option<u32>,
     pub away: bool,
     pub microphone_active: bool,
+    pub display_held_awake: bool,
     pub manual_call_hold: bool,
     pub call_hold_until: Option<u64>,
+    pub mic_hold_started_at: Option<u64>,
+    pub returned_at: Option<u64>,
 }
 
 pub struct TrayStatusItem(pub MenuItem<Wry>);
@@ -55,8 +60,11 @@ impl Default for SchedulerState {
             active_end_hour: None,
             away: false,
             microphone_active: false,
+            display_held_awake: false,
             manual_call_hold: false,
             call_hold_until: None,
+            mic_hold_started_at: None,
+            returned_at: None,
         }
     }
 }
@@ -71,6 +79,7 @@ impl SchedulerState {
             away: self.away,
             call_held: call_held(self, now_ms()),
             manual_call_hold: self.manual_call_hold,
+            returned_recently: matches!(self.returned_at, Some(at) if now_ms().saturating_sub(at) < 8 * 60 * 1000),
         }
     }
 }
@@ -132,8 +141,18 @@ fn next_active_start_ms(state: &SchedulerState) -> Option<u64> {
         .map(|dt| dt.timestamp_millis() as u64)
 }
 
+fn auto_mic_hold(state: &SchedulerState, now: u64) -> bool {
+    if !state.hold_during_calls || !state.microphone_active {
+        return false;
+    }
+    match state.mic_hold_started_at {
+        Some(started) => now.saturating_sub(started) < AUTO_CALL_HOLD_MAX_MS,
+        None => true,
+    }
+}
+
 fn call_held(state: &SchedulerState, now: u64) -> bool {
-    if state.manual_call_hold || (state.hold_during_calls && state.microphone_active) {
+    if state.manual_call_hold || auto_mic_hold(state, now) {
         return true;
     }
     matches!(state.call_hold_until, Some(until) if now < until)
@@ -225,14 +244,23 @@ fn arm_if_needed(state: &mut SchedulerState, now: u64) {
 fn apply_presence(state: &mut SchedulerState, now: u64) {
     let idle = idle_ms();
     let mic = microphone_active();
+    let display_awake = display_held_awake();
     let was_held = call_held(state, now);
+    if mic && state.mic_hold_started_at.is_none() {
+        state.mic_hold_started_at = Some(now);
+    }
+    if !mic {
+        state.mic_hold_started_at = None;
+    }
     state.microphone_active = mic;
-    let now_held = state.manual_call_hold || (state.hold_during_calls && state.microphone_active);
+    state.display_held_awake = display_awake;
+    let now_held = state.manual_call_hold || auto_mic_hold(state, now);
 
-    if state.reset_after_away && idle >= AWAY_RESET_MS {
+    if state.reset_after_away && idle >= AWAY_RESET_MS && !display_awake {
         state.away = true;
-    } else if state.away && idle < 2_000 {
+    } else if state.away && (idle < 2_000 || display_awake) {
         state.away = false;
+        state.returned_at = Some(now);
         arm_from_now(state, now);
     } else if !state.reset_after_away {
         state.away = false;

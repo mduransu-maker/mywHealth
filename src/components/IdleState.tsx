@@ -1,30 +1,34 @@
 import type { AppSettings } from "../data/settings";
 import type { EverydayRoutineId } from "../data/types";
+import { daySuggestion } from "../engine/everydayRoutines";
 
 interface IdleStateProps {
   settings: AppSettings;
   pausedToday: boolean;
   nextBreakLabel: string;
-  callHeld: boolean;
+  returnedRecently: boolean;
+  now: number;
   onOpenBalance: () => void;
   onStartEveryday: (id: EverydayRoutineId) => void;
-  onToggleCallHold: () => void;
 }
 
 export function IdleState({
   settings,
   pausedToday,
   nextBreakLabel,
-  callHeld,
+  returnedRecently,
+  now,
   onOpenBalance,
   onStartEveryday,
-  onToggleCallHold,
 }: IdleStateProps) {
+  const suggestion = daySuggestion(new Date(now), returnedRecently);
   const summary = pausedToday
     ? "Heute pausiert"
-    : settings.mode === "alltag"
-      ? "Alltag · ein Tipp genügt"
-      : `${settings.desk.durationMinutes} Min · Schreibtisch`;
+    : returnedRecently
+      ? "Wieder da"
+      : settings.mode === "alltag"
+        ? "Ruhig weiter"
+        : `${settings.desk.durationMinutes} Min · Schreibtisch`;
 
   return (
     <section className="idle-state">
@@ -39,23 +43,12 @@ export function IdleState({
       <h1>MicroFit</h1>
       <p>{summary}</p>
       <p className="idle-next">{nextBreakLabel}</p>
-      <div className="idle-quick-row" role="group" aria-label="Alltag">
-        <button type="button" onClick={() => onStartEveryday("quick")}>
-          1 Min
-        </button>
-        <button type="button" onClick={() => onStartEveryday("walk")}>
-          Gehen
-        </button>
-        <button type="button" onClick={() => onStartEveryday("morning")}>
-          Morgen
-        </button>
-      </div>
       <button
         type="button"
-        className={`idle-call-hold ${callHeld ? "is-active" : ""}`}
-        onClick={onToggleCallHold}
+        className="idle-suggestion"
+        onClick={() => onStartEveryday(suggestion.id)}
       >
-        {callHeld ? "Gespräch halten" : "Im Gespräch"}
+        {suggestion.label}
       </button>
     </section>
   );

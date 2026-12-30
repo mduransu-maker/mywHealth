@@ -698,33 +698,21 @@ html.is-tauri .hidden-shell {
   font-size: 12px !important;
 }
 
-.idle-quick-row {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.idle-quick-row button,
-.idle-call-hold,
+.idle-suggestion,
 .everyday-quick {
+  margin-top: 12px;
   border: 1.5px solid transparent;
   border-radius: 999px;
-  padding: 6px 10px;
+  padding: 7px 14px;
   background: var(--pill-fill);
-  color: var(--muted);
+  color: var(--text);
   cursor: pointer;
-  font-size: calc(12px * var(--widget-scale, 1));
+  font-size: calc(13px * var(--widget-scale, 1));
 }
 
-.idle-call-hold {
-  margin-top: 8px;
-}
-
-.idle-call-hold.is-active,
-.idle-quick-row button:hover,
+.idle-suggestion:hover,
 .everyday-quick:hover {
   border-color: var(--accent);
-  color: var(--text);
   background: var(--pill-active);
 }
 
@@ -782,7 +770,8 @@ html.is-tauri .hidden-shell {
 }
 
 .ambient-orb-core,
-.ambient-orb-glow {
+.ambient-orb-glow,
+.ambient-orb-ring {
   position: absolute;
   border-radius: 50%;
 }
@@ -792,7 +781,14 @@ html.is-tauri .hidden-shell {
   height: 72px;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ring) 55%, white), var(--ring));
   box-shadow: var(--inset-highlight);
-  transition: transform 400ms ease;
+  transition: transform 180ms linear;
+}
+
+.ambient-orb-ring {
+  width: 108px;
+  height: 108px;
+  border: 1.5px solid color-mix(in srgb, var(--ring) 45%, transparent);
+  transition: transform 180ms linear;
 }
 
 .ambient-orb-glow {
@@ -809,12 +805,38 @@ html.is-tauri .hidden-shell {
   color: var(--primary-text);
 }
 
+.ambient-orb.is-breath {
+  align-content: center;
+}
+
+.ambient-orb-caption {
+  position: absolute !important;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text) !important;
+  white-space: nowrap;
+}
+
 html[data-theme="light"] .ambient-orb em {
   color: #fff;
 }
 
 .week-caption {
-  margin-top: 4px !important;
+  margin: 0;
+  color: var(--text);
+  font-size: calc(16px * var(--widget-scale, 1));
+  font-weight: 620;
+}
+
+.sample-banner {
+  margin: 0;
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--pill-active);
+  color: var(--text);
+  font-size: 11px;
 }
 
 .week-bars {
@@ -822,26 +844,53 @@ html[data-theme="light"] .ambient-orb em {
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
   align-items: end;
-  min-height: 64px;
+  min-height: 92px;
+  padding: 10px 4px 4px;
+  border-radius: 18px;
+  background: var(--group-bg);
 }
 
 .week-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--muted);
+}
+
+.week-bar-track {
+  width: 100%;
+  max-width: 18px;
+  height: 56px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
 .week-bar-fill {
   width: 100%;
-  max-width: 18px;
   border-radius: 999px;
-  background: var(--pill-fill);
+  background: color-mix(in srgb, var(--accent) 35%, var(--pill-fill));
 }
 
 .week-bar.is-today .week-bar-fill {
   background: var(--accent);
+}
+
+.week-bar em {
+  font-style: normal;
+  font-size: 10px;
+}
+
+.week-empty {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.week-bars.is-empty .week-bar-fill {
+  background: var(--pill-fill);
 }
 
 .btn {

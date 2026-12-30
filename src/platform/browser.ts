@@ -144,6 +144,7 @@ export function createBrowserPlatform(): PlatformAdapter {
         away: state.away,
         callHeld: state.manualCallHold || (state.callHoldUntil !== null && now < state.callHoldUntil),
         manualCallHold: state.manualCallHold,
+        returnedRecently: state.returnedAt !== null && now - state.returnedAt < 8 * 60 * 1000,
       };
     },
     async snoozeBreak(delayMs) {

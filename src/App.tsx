@@ -38,9 +38,10 @@ import {
   normalizeDailyProgress,
   recordCompletedExercise,
   recordCompletedSession,
+  type BodyRegion,
   type DailyProgress,
 } from "./engine/dailyProgress";
-import { everydayRoutine } from "./engine/everydayRoutines";
+import { everydayRoutine, GAZE_EXERCISE } from "./engine/everydayRoutines";
 import { enabledExercisesForSettings } from "./engine/exercisePrefs";
 import { generateModeRoutine } from "./engine/routineGenerator";
 import {
@@ -181,13 +182,16 @@ export default function App() {
   const startBreak = useCallback(async () => {
     const currentSettings = settingsRef.current;
     const today = normalizeDailyProgress(dailyRef.current, localDateKey());
-    const routine = generateModeRoutine(
-      exercises,
-      { ...currentSettings, mode: "desk" },
-      routineLength({ ...currentSettings, mode: "desk" }),
-      undefined,
-      today,
-    );
+    const routine = [
+      ...generateModeRoutine(
+        exercises,
+        { ...currentSettings, mode: "desk" },
+        routineLength({ ...currentSettings, mode: "desk" }),
+        undefined,
+        today,
+      ),
+      GAZE_EXERCISE,
+    ];
     const next = startSession(routine, Date.now(), blockDurationMs({ ...currentSettings, mode: "desk" }), "desk");
     setSession(next);
     setSettingsOpen(false);
@@ -513,11 +517,42 @@ export default function App() {
   };
 
   const todayProgress = normalizeDailyProgress(dailyProgress, localDateKey());
+  const sampleWeek =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sampleWeek") === "1";
+  const balanceProgress = sampleWeek
+    ? {
+        date: localDateKey(),
+        sessionsCompleted: 3,
+        completedExerciseIds: [
+          "standing-calf-raise",
+          "supported-squat",
+          "neck-side-stretch",
+          "dynamic-chest-stretch",
+          "seated-lower-back-stretch",
+          "side-wrist-stretch",
+        ],
+        coveredAreas: ["Beine & Füße", "Nacken", "Schulter & Brust", "Rumpf", "Arme"] as BodyRegion[],
+      }
+    : todayProgress;
   const balance = movementBalance(
-    todayProgress,
+    balanceProgress,
     enabledExercisesForSettings(exercises, { ...settings, mode: "desk" }),
   );
-  const week = weekOverview(normalizeWeeklyProgress(weeklyProgress, localDateKey()));
+  const week = weekOverview(
+    sampleWeek
+      ? {
+          days: [
+            { date: "2026-12-24", sessionsCompleted: 2 },
+            { date: "2026-12-25", sessionsCompleted: 1 },
+            { date: "2026-12-26", sessionsCompleted: 3 },
+            { date: "2026-12-27", sessionsCompleted: 0 },
+            { date: "2026-12-28", sessionsCompleted: 4 },
+            { date: "2026-12-29", sessionsCompleted: 2 },
+            { date: localDateKey(), sessionsCompleted: 3 },
+          ],
+        }
+      : normalizeWeeklyProgress(weeklyProgress, localDateKey()),
+  );
   const nextBreakLabel = formatNextBreakLabel(
     {
       intervalMs: schedulerStatus.intervalMs,
@@ -529,6 +564,7 @@ export default function App() {
       manualCallHold,
       callHoldUntil: null,
       away: Boolean(schedulerStatus.away),
+      micHoldStartedAt: Boolean(schedulerStatus.callHeld) && !manualCallHold ? now : null,
     },
     now,
   );
@@ -574,7 +610,8 @@ export default function App() {
         balance={balance}
         week={week}
         everydayOpen={everydayOpen}
-        callHeld={manualCallHold || Boolean(schedulerStatus.callHeld)}
+        returnedRecently={Boolean(schedulerStatus.returnedRecently)}
+        sampleWeek={sampleWeek}
         onOpenEveryday={() => {
           setEverydayOpen(true);
           setSettingsOpen(false);
@@ -582,11 +619,6 @@ export default function App() {
         }}
         onCloseEveryday={() => setEverydayOpen(false)}
         onStartEveryday={(id) => void startEveryday(id)}
-        onToggleCallHold={() => {
-          const next = !manualCallHold;
-          setManualCallHold(next);
-          void platform.setManualCallHold(next).then(() => refreshSchedulerStatus());
-        }}
         onOpenBalanceFromIdle={() => {
           const next = openBalanceFromIdle();
           setSettingsOpen(next.settingsOpen);
