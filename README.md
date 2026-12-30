@@ -75,7 +75,7 @@ Für ein lokales App-Bundle:
 npm run tauri build
 ```
 
-Das Fenster ist rahmenlos, immer im Vordergrund und über die Kopfzeile verschiebbar (`data-tauri-drag-region`). **Beenden** in der Session kehrt zum Leerlauf zurück und lässt das Fenster offen. `×` blendet das Fenster in die Menüleiste aus. Nach einer abgeschlossenen Routine ruft die App `hide()` auf, nicht Minimieren. Linksklick auf das Tray-Icon blendet das Fenster ein oder aus. Das Tray-Menü enthält:
+Das Fenster ist rahmenlos, immer im Vordergrund und über die Kopfzeile verschiebbar (`data-tauri-drag-region`). **Beenden** in der Session kehrt zum Leerlauf zurück und lässt das Fenster offen. **+5 Min verschieben** beendet die laufende Pause, plant die Erinnerung in 5 Minuten neu und blendet das Fenster aus. `×` blendet das Fenster in die Menüleiste aus. Nach einer abgeschlossenen Routine ruft die App `hide()` auf, nicht Minimieren. Linksklick auf das Tray-Icon blendet das Fenster ein oder aus. Das Tray-Menü enthält:
 
 - den aktuellen Status **Nächste Pause in XX Min**, **Heute pausiert** oder **Erinnerungen aus**
 - **MicroFit öffnen**
@@ -95,7 +95,7 @@ Auf macOS erscheint MicroFit als nicht aktivierendes `NSPanel` auf jedem Space, 
 - Schreibtisch-Übungen ohne Equipment und ohne Boden, mit lokalen Flow-Silhouetten
 - Einstellbar: Intervall Aus/30/45/60 Min, Dauer 3/5/8 Min, Blocklänge 20/30/45 s, Ton, Start bei Login, Fenstergröße und einzelne Übungen
 - Faire Tagesrotation: zuerst kommen Übungen, die heute noch nicht dran waren. Ein Klick auf den Orb zeigt die ruhige Tagesbilanz.
-- Manueller Start im Leerlauf über **Pause starten**, plus Pause, +5 Min, Überspringen und Beenden
+- Manueller Start im Leerlauf über **Pause starten**, plus Pause, +5 Min (blendet das Fenster aus und erinnert nach 5 Minuten erneut), Überspringen und Beenden
 - Animationen aus dem [Flow Exercise Dataset](https://github.com/ozansozuozgit/flow-exercise-dataset): Daten MIT, Artwork CC0-1.0. Hinweise in `public/flow/`
 - `scripts/prepare-flow-assets.py` rastert die Frames, füllt offene Gesichtsflächen und färbt jede Silhouette einheitlich `#F4F2ED`
 

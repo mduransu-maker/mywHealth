@@ -72,6 +72,8 @@ describe("break scheduler", () => {
     const snoozed = snoozeBreak(armed, 2_000, 5 * 60 * 1000);
     expect(snoozed.nextBreakAt).toBe(2_000 + 5 * 60 * 1000);
     expect(isBreakDue(snoozed, 2_000)).toBe(false);
+    expect(isBreakDue(snoozed, 2_000 + 5 * 60 * 1000)).toBe(true);
+    expect(snoozed.intervalMs).toBe(armed.intervalMs);
 
     const now = new Date("2026-12-26T10:00:00").getTime();
     const paused = pauseBreaksToday(armed, now);
