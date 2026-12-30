@@ -98,8 +98,12 @@ describe("widget layout", () => {
   });
 
   it("resizes the native window immediately when growing and after chrome when shrinking", () => {
-    expect(windowResizePhase(372, 472)).toBe("immediate");
-    expect(windowResizePhase(472, 372)).toBe("after-chrome");
+    expect(windowResizePhase(WINDOW_HEIGHT.runningCollapsed, WINDOW_HEIGHT.runningExpanded)).toBe(
+      "immediate",
+    );
+    expect(windowResizePhase(WINDOW_HEIGHT.runningExpanded, WINDOW_HEIGHT.runningCollapsed)).toBe(
+      "after-chrome",
+    );
     expect(windowResizePhase(348, 504)).toBe("immediate");
     expect(windowResizePhase(348, 348, 360, 410)).toBe("immediate");
     expect(windowResizePhase(348, 348, 360, 300)).toBe("after-chrome");
