@@ -25,16 +25,28 @@ if [[ -z "${DMG_PATH}" || ! -f "${DMG_PATH}" ]]; then
 fi
 
 echo "Inspecting ${DMG_PATH}"
-MOUNT_DIR="$(mktemp -d /tmp/microfit-dmg.XXXXXX)"
+
+# Finder addresses disks by volume name under /Volumes. A custom /tmp mount
+# point is invisible to Finder and caused "Can't get disk MicroFit".
+if [[ -d /Volumes/MicroFit ]]; then
+  hdiutil detach /Volumes/MicroFit -quiet || hdiutil detach /Volumes/MicroFit -force -quiet || true
+fi
+
 cleanup() {
-  if mount | grep -q "on ${MOUNT_DIR} "; then
-    hdiutil detach "${MOUNT_DIR}" -quiet || hdiutil detach "${MOUNT_DIR}" -force -quiet || true
+  osascript -e 'tell application "Finder" to close every window' >/dev/null 2>&1 || true
+  if [[ -d /Volumes/MicroFit ]]; then
+    hdiutil detach /Volumes/MicroFit -quiet || hdiutil detach /Volumes/MicroFit -force -quiet || true
   fi
-  rmdir "${MOUNT_DIR}" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-hdiutil attach "${DMG_PATH}" -mountpoint "${MOUNT_DIR}" -nobrowse -readonly -noverify
+hdiutil attach "${DMG_PATH}" -readonly -noverify
+MOUNT_DIR="/Volumes/MicroFit"
+if [[ ! -d "${MOUNT_DIR}" ]]; then
+  echo "DMG did not mount at ${MOUNT_DIR}" >&2
+  ls -la /Volumes >&2 || true
+  exit 1
+fi
 
 echo "Mounted contents:"
 ls -la "${MOUNT_DIR}"
@@ -77,19 +89,72 @@ if abs(dpi - 144) > 1:
     raise SystemExit(f"Expected background DPI near 144, got {dpi}")
 PY
 
-VOLUME_NAME="$(basename "${MOUNT_DIR}")"
-# When mounted at a custom mountpoint, Finder still uses the volume name.
-VOLUME_NAME="$(diskutil info "${MOUNT_DIR}" | awk -F': *' '/Volume Name/ {print $2; exit}')"
+python3 -m pip install --quiet ds-store
+python3 - "${MOUNT_DIR}/.DS_Store" "${OUT_DIR}/ds-store-layout.txt" \
+  "${EXPECTED_APP_X}" "${EXPECTED_APP_Y}" "${EXPECTED_APPS_X}" "${EXPECTED_APPS_Y}" "${POSITION_TOLERANCE}" <<'PY'
+import sys
+from ds_store import DSStore
+
+store_path, out_path, exp_app_x, exp_app_y, exp_apps_x, exp_apps_y, tol = sys.argv[1:]
+exp_app_x, exp_app_y = float(exp_app_x), float(exp_app_y)
+exp_apps_x, exp_apps_y = float(exp_apps_x), float(exp_apps_y)
+tol = float(tol)
+
+positions = {}
+background = None
+with DSStore.open(store_path, "r") as store:
+    for entry in store:
+        line = f"{entry.filename!r} {entry.code!r} {entry.value!r}"
+        print(line)
+        code = entry.code.decode() if isinstance(entry.code, bytes) else str(entry.code)
+        filename = entry.filename.decode() if isinstance(entry.filename, bytes) else str(entry.filename)
+        if code == "Iloc":
+            positions[filename] = entry.value
+        if filename == "." and code in {"icvp", "bwsp", "pict"}:
+            background = entry.value
+
+with open(out_path, "w", encoding="utf-8") as handle:
+    handle.write(repr(positions) + "\n")
+    handle.write(repr(background) + "\n")
+
+def find_pos(*names):
+    for name in names:
+        if name in positions:
+            return positions[name]
+    return None
+
+app_pos = find_pos("MicroFit.app", "MicroFit")
+apps_pos = find_pos("Applications")
+if not app_pos or not apps_pos:
+    raise SystemExit(f"Missing icon positions in .DS_Store: {positions}")
+
+errors = []
+for label, got, expected in (
+    ("MicroFit x", app_pos[0], exp_app_x),
+    ("MicroFit y", app_pos[1], exp_app_y),
+    ("Applications x", apps_pos[0], exp_apps_x),
+    ("Applications y", apps_pos[1], exp_apps_y),
+):
+    if abs(float(got) - expected) > tol:
+        errors.append(f"{label}: got {got}, expected {expected} ± {tol}")
+if errors:
+    raise SystemExit("DS_Store icon positions do not match the DMG layout:\n" + "\n".join(errors))
+print("DS_Store icon positions match the configured layout.")
+PY
+
+VOLUME_NAME="MicroFit"
 echo "Volume name: ${VOLUME_NAME}"
 
 open "${MOUNT_DIR}"
-sleep 2
 
-LAYOUT="$(osascript - "${VOLUME_NAME}" <<'APPLESCRIPT'
+LAYOUT=""
+for attempt in 1 2 3 4 5 6; do
+  if LAYOUT="$(osascript - "${VOLUME_NAME}" <<'APPLESCRIPT'
 on run argv
   set volumeName to item 1 of argv
   tell application "Finder"
     activate
+    if not (exists disk volumeName) then error "disk not visible yet"
     tell disk volumeName
       open
       delay 1
@@ -107,7 +172,17 @@ on run argv
   end tell
 end run
 APPLESCRIPT
-)"
+  )"; then
+    break
+  fi
+  echo "Finder could not read the DMG window yet (attempt ${attempt}); retrying..."
+  sleep 2
+done
+
+if [[ -z "${LAYOUT}" ]]; then
+  echo "Finder never saw the mounted MicroFit disk" >&2
+  exit 1
+fi
 
 echo "Finder layout: ${LAYOUT}"
 printf '%s\n' "${LAYOUT}" > "${OUT_DIR}/finder-layout.txt"
@@ -144,7 +219,7 @@ WIN_W=$((WIN_R - WIN_L))
 WIN_H=$((WIN_B - WIN_T))
 echo "Finder window bounds: ${WIN_L},${WIN_T} ${WIN_W}×${WIN_H}"
 
-# Capture the opened Finder window. Fall back to a full-screen shot if needed.
+sleep 1
 if ! screencapture -x -R"${WIN_L},${WIN_T},${WIN_W},${WIN_H}" "${OUT_DIR}/dmg-window.png"; then
   echo "Region capture failed; capturing the full screen instead" >&2
   screencapture -x "${OUT_DIR}/dmg-window.png"
@@ -156,4 +231,3 @@ if [[ ! -s "${OUT_DIR}/dmg-window.png" ]]; then
 fi
 
 echo "Wrote preview to ${OUT_DIR}/dmg-window.png"
-osascript -e "tell application \"Finder\" to close every window" >/dev/null 2>&1 || true
