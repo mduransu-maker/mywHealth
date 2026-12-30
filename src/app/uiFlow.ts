@@ -16,6 +16,10 @@ export function shouldHideWindowAfterStop(): boolean {
   return false;
 }
 
+export function shouldHideWindowAfterSnooze(): boolean {
+  return true;
+}
+
 export function settingsAreAccessible(status: SessionState["status"]): boolean {
   return status !== "completed";
 }

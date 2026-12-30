@@ -115,6 +115,7 @@ export function createBrowserPlatform(): PlatformAdapter {
       };
     },
     async snoozeBreak(delayMs) {
+      sessionActive = false;
       writeScheduler(snoozeBreak(readScheduler(), Date.now(), delayMs));
       ensureTicker();
     },

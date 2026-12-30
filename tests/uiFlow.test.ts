@@ -4,6 +4,7 @@ import {
   pauseSessionForSettings,
   sessionAfterStop,
   settingsAreAccessible,
+  shouldHideWindowAfterSnooze,
   shouldHideWindowAfterStop,
   trayActionEffect,
 } from "../src/app/uiFlow";
@@ -19,6 +20,13 @@ describe("ui flow", () => {
     expect(stopped.routine).toHaveLength(0);
     expect(shouldHideWindowAfterStop()).toBe(false);
     expect(createIdleSession().status).toBe("idle");
+  });
+
+  it("returns to idle and hides the window after a 5-minute snooze", () => {
+    const snoozed = sessionAfterStop(startSession(routine, 0));
+    expect(snoozed.status).toBe("idle");
+    expect(snoozed.routine).toHaveLength(0);
+    expect(shouldHideWindowAfterSnooze()).toBe(true);
   });
 
   it("keeps settings reachable from idle, running, and paused sessions", () => {

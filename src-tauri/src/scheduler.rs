@@ -141,6 +141,12 @@ fn arm_if_needed(state: &mut SchedulerState, now: u64) {
     }
 }
 
+fn apply_snooze(state: &mut SchedulerState, now: u64, delay_ms: u64) {
+    state.paused_until = None;
+    state.session_active = false;
+    state.next_break_at = Some(now + delay_ms);
+}
+
 fn apply_interval(state: &mut SchedulerState, interval_ms: u64, now: u64, reset: bool) {
     if interval_ms == 0 {
         disarm(state);
@@ -254,9 +260,7 @@ pub fn scheduler_snooze(
     state: tauri::State<'_, Mutex<SchedulerState>>,
 ) -> Result<SchedulerSnapshot, String> {
     let mut guard = lock_state(&state);
-    guard.paused_until = None;
-    guard.session_active = false;
-    guard.next_break_at = Some(now_ms() + delay_ms);
+    apply_snooze(&mut guard, now_ms(), delay_ms);
     let snapshot = guard.snapshot();
     drop(guard);
     update_tray_status(&app);
@@ -402,5 +406,19 @@ mod tests {
         assert!(is_due(&state, 10_000));
         state.session_active = true;
         assert!(!is_due(&state, 10_000));
+    }
+
+    #[test]
+    fn snooze_clears_session_and_becomes_due_after_the_delay() {
+        let mut state = SchedulerState::default();
+        state.session_active = true;
+        state.paused_until = Some(50_000);
+        state.next_break_at = Some(1_000);
+        apply_snooze(&mut state, 2_000, 5 * 60 * 1000);
+        assert!(!state.session_active);
+        assert_eq!(state.paused_until, None);
+        assert_eq!(state.next_break_at, Some(2_000 + 5 * 60 * 1000));
+        assert!(!is_due(&state, 2_000));
+        assert!(is_due(&state, 2_000 + 5 * 60 * 1000));
     }
 }
