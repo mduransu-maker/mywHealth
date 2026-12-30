@@ -63,7 +63,12 @@ jobs:
       - name: Create DMG
         env:
           APPLE_SIGNING_IDENTITY: "-"
+          # GitHub macOS runners can drive Finder; without this Tauri skips layout.
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npm run tauri -- bundle --bundles dmg
+
+      - name: Verify DMG window
+        run: bash scripts/verify-macos-dmg.sh src-tauri/target/release/bundle/dmg dmg-preview
 
       - name: Upload DMG
         uses: actions/upload-artifact@v4
@@ -71,6 +76,14 @@ jobs:
           name: MicroFit-macOS-DMG
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+      - name: Upload DMG preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicroFit-macOS-DMG-preview
+          path: dmg-preview/
+          if-no-files-found: warn
 
   build-windows:
     name: windows-latest
