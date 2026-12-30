@@ -63,6 +63,8 @@ jobs:
       - name: Create DMG
         env:
           APPLE_SIGNING_IDENTITY: "-"
+          # GitHub macOS runners can drive Finder; without this Tauri skips layout.
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npm run tauri -- bundle --bundles dmg
 
       - name: Upload DMG
