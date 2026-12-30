@@ -15,6 +15,7 @@ import {
   nextPausedToday,
   pauseSessionForSettings,
   sessionAfterStop,
+  shouldHideWindowAfterSnooze,
   shouldHideWindowAfterStop,
   trayActionEffect,
 } from "./app/uiFlow";
@@ -427,10 +428,20 @@ export default function App() {
   };
   const handleSnooze = () => {
     setSession(sessionAfterStop(sessionRef.current));
-    void platform.setSessionActive(false);
-    void platform.snoozeBreak(SNOOZE_MS).then(() => refreshSchedulerStatus());
     setSettingsOpen(false);
     setBalanceOrigin(null);
+    void (async () => {
+      try {
+        await platform.setSessionActive(false);
+        await platform.snoozeBreak(SNOOZE_MS);
+        await refreshSchedulerStatus();
+      } finally {
+        if (shouldHideWindowAfterSnooze()) {
+          await platform.hideWindow();
+          setHidden(true);
+        }
+      }
+    })();
   };
   const handleAutostartChange = (enabled: boolean) => {
     setAutostartEnabled(enabled);
