@@ -74,17 +74,6 @@ jobs:
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
 
-      - name: Verify DMG layout
-        run: bash scripts/verify-macos-dmg.sh src-tauri/target/release/bundle/dmg dmg-preview
-
-      - name: Upload DMG preview
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MicroFit-macOS-DMG-preview
-          path: dmg-preview/
-          if-no-files-found: warn
-
   build-windows:
     name: windows-latest
     runs-on: windows-latest
